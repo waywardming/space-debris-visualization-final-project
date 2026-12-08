@@ -28,25 +28,25 @@ def main():
             SELECT kind, CAST(start AS INTEGER) AS first_year,
               CASE WHEN result = 'In Earth orbit' THEN 9999 ELSE CAST(finish AS INTEGER) END AS end_year
             FROM objects
-            WHERE kind IN ('D','C','R') AND deep = '-' AND start BETWEEN '1957' AND '2026'
+            WHERE kind IN ('D','C','R','P') AND deep = '-' AND start BETWEEN '1957' AND '2026'
               AND start GLOB '[0-9][0-9][0-9][0-9]'
               AND ((result = 'In Earth orbit' AND finish = '-')
                 OR (result IN ('Reentered Earth atmosphere','Deorbited into Earth atmosphere')
                     AND finish >= start AND finish GLOB '[0-9][0-9][0-9][0-9]'))
         """)
         count = db.execute("SELECT count(*) FROM eligible").fetchone()[0]
-        assert count == 41269, count
+        assert count == 67799, count
         assert len(expected) == 70
         for row in expected:
             year, *counts = map(int, row)
             observed = []
-            for kind in ("D", "C", "R"):
+            for kind in ("D", "C", "R", "P"):
                 totals = db.execute("""SELECT sum(first_year<=:year AND end_year>:year), sum(first_year=:year),
                                                 sum(end_year=:year) FROM eligible WHERE kind=:kind""",
                                     {"year": year, "kind": kind}).fetchone()
                 observed.extend(totals)
             assert observed == counts, (year, observed, counts)
-    print("70 annual stocks and flows verified for D, C and R against 41,269 eligible objects.")
+    print("70 annual stocks and flows verified for D, C, R and P against 67,799 eligible objects.")
 
 
 if __name__ == "__main__":

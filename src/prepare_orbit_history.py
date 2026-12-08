@@ -11,7 +11,7 @@ from orbit_data import EVENTS
 
 FIRST_YEAR = 1957
 LAST_YEAR = 2026
-KINDS = ("D", "C", "R")
+KINDS = ("D", "C", "R", "P")
 ACTIVE = "In Earth orbit"
 ENDED = {"Reentered Earth atmosphere", "Deorbited into Earth atmosphere"}
 YEAR = re.compile(r"^(\d{4})(?=\s|\?|$)")

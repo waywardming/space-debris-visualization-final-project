@@ -6,10 +6,12 @@
   const format = new Intl.NumberFormat("zh-CN");
   const signed = new Intl.NumberFormat("zh-CN", { signDisplay: "exceptZero" });
   const kinds = [
-    { key: "D", color: "#ffc17e", dim: "#a87847", offset: 1 },
-    { key: "C", color: "#8eb9ff", dim: "#5f83bd", offset: 4 },
-    { key: "R", color: "#c3a4e9", dim: "#9075b0", offset: 7 },
+    { key: "D", label: "碎片", color: "#ffc17e", dim: "#a87847", offset: 1 },
+    { key: "C", label: "分离部件", color: "#8eb9ff", dim: "#5f83bd", offset: 4 },
+    { key: "R", label: "火箭体", color: "#c3a4e9", dim: "#9075b0", offset: 7 },
   ];
+  const payloadOffset = 10;
+  const payloadColor = "#8fe8e0";
   const milestones = [
     [1957, "最早的年份"],
     [2007, "风云一号 C"],
@@ -22,7 +24,7 @@
   const first = records[0][0];
   const last = records.at(-1)[0];
   const peak = records.reduce((max, row) => row[1] > max[1] ? row : max);
-  const enabled = new Set(["D"]);
+  const enabled = new Set(["D", "P"]);
   let year = last;
   let baseline = 2000;
   let interval = 0;
@@ -42,6 +44,22 @@
     return amounts;
   }
 
+  function barKinds() {
+    return kinds.filter((kind) => enabled.has(kind.key));
+  }
+
+  function yearDescription(selected) {
+    const row = yearRow(selected);
+    const visibleBars = barKinds();
+    const description = [`${selected} 年`];
+    if (visibleBars.length) {
+      const label = visibleBars.length === 1 ? visibleBars[0].label : "所选柱状类别";
+      description.push(`${label} ${format.format(totals(row)[0])} 件`);
+    }
+    if (enabled.has("P")) description.push(`有效载荷 ${format.format(row[payloadOffset])} 件`);
+    return description.join(" · ");
+  }
+
   function renderChart() {
     const w = graph.clientWidth;
     const h = graph.clientHeight;
@@ -56,9 +74,12 @@
     const bottom = h - 26;
     const step = (right - left) / records.length;
     layout = { left, top, right, bottom, step };
-    const max = Math.max(1, ...records.map((row) => totals(row)[0]));
-    const order = 10 ** Math.floor(Math.log10(max / 4));
-    const increment = order * [1, 2, 2.5, 5, 10].find((number) => number * order >= max / 4);
+    const visibleBars = barKinds();
+    const showPayload = enabled.has("P");
+    const max = Math.max(1, ...records.map((row) =>
+      Math.max(totals(row)[0], showPayload ? row[payloadOffset] : 0)));
+    const order = 10 ** Math.floor(Math.log10(max / 5));
+    const increment = order * [1, 2, 2.5, 5, 10].find((number) => number * order >= max / 5);
     const ceiling = Math.max(increment, Math.ceil(max / increment - 1e-10) * increment);
     const plotHeight = bottom - top;
     const y = (number) => bottom - number * plotHeight / ceiling;
@@ -88,8 +109,7 @@
       let stack = 0;
       const px = x(index);
       const barWidth = Math.max(1, step * 0.73);
-      for (const kind of kinds) {
-        if (!enabled.has(kind.key)) continue;
+      for (const kind of visibleBars) {
         const next = stack + row[kind.offset];
         if (next !== stack) {
           const yTop = y(next);
@@ -125,31 +145,68 @@
       canvas.setLineDash([]);
     }
     const marker = x(year - first);
-    const markerY = y(totals(yearRow(year))[0]);
     canvas.strokeStyle = "#e1f4f9a9";
     canvas.beginPath();
     canvas.moveTo(marker, top - 6);
     canvas.lineTo(marker, bottom + 2);
     canvas.stroke();
-    canvas.beginPath();
-    canvas.arc(marker, markerY, 4, 0, 2 * Math.PI);
-    canvas.fillStyle = "#effaff";
-    canvas.fill();
-    graph.setAttribute("aria-label",
-      `逐年在轨存量柱状图，选中 ${year} 年 ${format.format(totals(yearRow(year))[0])} 件，可用下方滑条切换。`);
+    if (visibleBars.length) {
+      canvas.beginPath();
+      canvas.arc(marker, y(totals(yearRow(year))[0]), 4, 0, 2 * Math.PI);
+      canvas.fillStyle = "#ffc17e";
+      canvas.fill();
+    }
+    if (showPayload) {
+      const finalIndex = records.length - 1;
+      canvas.beginPath();
+      canvas.strokeStyle = payloadColor;
+      canvas.lineWidth = 2;
+      canvas.moveTo(x(0), y(records[0][payloadOffset]));
+      for (let i = 1; i < finalIndex; i++) canvas.lineTo(x(i), y(records[i][payloadOffset]));
+      canvas.stroke();
+
+      canvas.beginPath();
+      canvas.setLineDash([3, 3]);
+      canvas.moveTo(x(finalIndex - 1), y(records[finalIndex - 1][payloadOffset]));
+      canvas.lineTo(x(finalIndex), y(records[finalIndex][payloadOffset]));
+      canvas.stroke();
+      canvas.setLineDash([]);
+
+      canvas.beginPath();
+      canvas.arc(marker, y(yearRow(year)[payloadOffset]), 4.5, 0, 2 * Math.PI);
+      canvas.fillStyle = year === last ? "#0d1522" : payloadColor;
+      canvas.fill();
+      canvas.stroke();
+    }
+    graph.setAttribute("aria-label", `逐年在轨存量图。选中 ${yearDescription(year)}。可用下方滑条切换。`);
   }
 
   function renderInspector() {
-    const [stock, arrivals, exits] = totals(yearRow(year));
-    const before = totals(yearRow(baseline))[0];
-    byId("year-count-label").textContent = enabled.size === 1 && enabled.has("D") ? "在轨碎片" : "所选类别在轨";
-    byId("year-count").textContent = format.format(stock);
-    byId("inspector-date").textContent = year === last ? archive.lastCut + " 快照" : `${year}-12-31`;
-    byId("year-compare").textContent = baseline === year
+    const row = yearRow(year);
+    const comparison = yearRow(baseline);
+    const visibleBars = barKinds();
+    const showBars = visibleBars.length > 0;
+    const showPayload = enabled.has("P");
+    const barLabel = visibleBars.length === 1 ? visibleBars[0].label : "所选柱状类别";
+    const [stock, ...flows] = totals(row);
+    const payloadStock = row[payloadOffset];
+    const [arrivals, exits] = showBars ? flows : row.slice(payloadOffset + 1, payloadOffset + 3);
+    const compare = (difference) => baseline === year
       ? `${year} 年为对照年`
-      : `与 ${baseline} 年相比 ${signed.format(stock - before)} 件`;
+      : `较 ${baseline} 年 ${signed.format(difference)} 件`;
+    byId("debris-summary").hidden = !showBars;
+    byId("payload-summary").hidden = !showPayload;
+    byId("debris-legend").hidden = !showBars;
+    byId("payload-legend").hidden = !showPayload;
+    byId("year-count-label").textContent = `在轨${barLabel}`;
+    byId("year-count").textContent = format.format(stock);
+    byId("year-compare").textContent = compare(stock - totals(comparison)[0]);
+    byId("payload-count").textContent = format.format(payloadStock);
+    byId("payload-compare").textContent = compare(payloadStock - comparison[payloadOffset]);
+    byId("inspector-date").textContent = year === last ? archive.lastCut + " 快照" : `${year}-12-31`;
     byId("pin-year").textContent = baseline === year ? "已设为对照年" : `将 ${year} 年设为对照`;
     byId("pin-year").disabled = baseline === year;
+    byId("flow-title").textContent = `当年变化 · ${showBars ? barLabel : "有效载荷"}`;
     byId("arriving").textContent = format.format(arrivals);
     byId("leaving").textContent = format.format(exits);
     const net = arrivals - exits;
@@ -257,7 +314,7 @@
     if (next !== hover) {
       hover = next;
       renderChart();
-      if (next !== null) hoverBox.textContent = `${next} 年 · ${format.format(totals(yearRow(next))[0])} 件`;
+      if (next !== null) hoverBox.textContent = yearDescription(next);
     }
     if (next !== null) {
       const chartBounds = graph.getBoundingClientRect();

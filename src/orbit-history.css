@@ -44,6 +44,9 @@
 .year-count { display: block; font-size: clamp(25px, 3.4vw, 48px); letter-spacing: -.06em; line-height: 1.06; color: var(--count-color); }
 .compare-line { color: var(--count-color); margin: 8px 0 3px; font-size: 11px; min-height: 17px; }
 #pin-year { padding-left: 0; }
+.payload-flows { margin-top: 11px; padding: 8px 9px; border-left: 2px solid #68a6a7; background: #12242d; }
+.payload-flows h3 { color: #a6e9e3; font-size: 11px; margin: 0 0 4px; }
+.payload-flows p { color: var(--soft); font-size: 11px; line-height: 1.45; margin: 2px 0; }
 .flow-panel, .story-panel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
 .flow-panel h3, .story-panel h3 { font-size: 13px; margin: 0 0 10px; }
 .flow-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 55px; gap: 6px; align-items: center; font-size: 11px; color: var(--soft); padding: 5px 0; }

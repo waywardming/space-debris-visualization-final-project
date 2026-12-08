@@ -178,7 +178,7 @@
       canvas.fill();
       canvas.stroke();
     }
-    graph.setAttribute("aria-label", `逐年在轨存量图。选中 ${yearDescription(year)}。可用下方滑条切换。`);
+    graph.setAttribute("aria-label", `截至当年的在轨存量图。选中 ${yearDescription(year)}。可用下方滑条切换。`);
   }
 
   function renderInspector() {
@@ -189,8 +189,8 @@
     const showPayload = enabled.has("P");
     const barLabel = visibleBars.length === 1 ? visibleBars[0].label : "所选柱状类别";
     const [stock, ...flows] = totals(row);
-    const payloadStock = row[payloadOffset];
-    const [arrivals, exits] = showBars ? flows : row.slice(payloadOffset + 1, payloadOffset + 3);
+    const [payloadStock, payloadArrivals, payloadExits, starlinkArrivals] = row.slice(payloadOffset);
+    const [arrivals, exits] = showBars ? flows : [payloadArrivals, payloadExits];
     const compare = (difference) => baseline === year
       ? `${year} 年为对照年`
       : `较 ${baseline} 年 ${signed.format(difference)} 件`;
@@ -203,10 +203,20 @@
     byId("year-compare").textContent = compare(stock - totals(comparison)[0]);
     byId("payload-count").textContent = format.format(payloadStock);
     byId("payload-compare").textContent = compare(payloadStock - comparison[payloadOffset]);
+    byId("payload-flows").hidden = !showPayload || (!showBars && !starlinkArrivals);
+    byId("payload-flows-title").textContent = showBars ? "有效载荷 · 本年新增与再入" : "本年新增中的 Starlink";
+    byId("payload-flow").hidden = !showBars;
+    byId("payload-flow").textContent =
+      `分离 ${format.format(payloadArrivals)} · 再入 ${format.format(payloadExits)} · 净变化 ${signed.format(payloadArrivals - payloadExits)}`;
+    byId("payload-starlink").hidden = !starlinkArrivals;
+    if (starlinkArrivals) {
+      const share = Math.round(100 * starlinkArrivals / payloadArrivals);
+      byId("payload-starlink").textContent = `Starlink 新增 ${format.format(starlinkArrivals)} 个，占当年载荷新增的 ${share}%`;
+    }
     byId("inspector-date").textContent = year === last ? archive.lastCut + " 快照" : `${year}-12-31`;
     byId("pin-year").textContent = baseline === year ? "已设为对照年" : `将 ${year} 年设为对照`;
     byId("pin-year").disabled = baseline === year;
-    byId("flow-title").textContent = `当年变化 · ${showBars ? barLabel : "有效载荷"}`;
+    byId("flow-title").textContent = `本年变化 · ${showBars ? barLabel : "有效载荷"}`;
     byId("arriving").textContent = format.format(arrivals);
     byId("leaving").textContent = format.format(exits);
     const net = arrivals - exits;

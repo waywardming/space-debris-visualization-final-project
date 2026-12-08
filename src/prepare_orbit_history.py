@@ -63,6 +63,13 @@ def main():
     records = list(intervals(source))
     added = Counter((start, kind) for _, kind, start, _ in records)
     removed = Counter((end, kind) for _, kind, _, end in records if end is not None)
+    starlink_ids = {
+        int(row["Satcat"]) for row in source
+        if row["JCAT"].startswith("S") and row["Satcat"].isdigit()
+        and row["Owner"] == "SPXS" and row["Name"].casefold().startswith("starlink")
+    }
+    starlink_added = Counter(start for number, kind, start, _ in records
+                            if kind == "P" and number in starlink_ids)
     stocks = Counter()
     data = []
     for year in range(FIRST_YEAR, LAST_YEAR + 1):
@@ -72,10 +79,12 @@ def main():
             stocks[kind] += inflow - outflow
             assert stocks[kind] >= 0
             row.extend([stocks[kind], inflow, outflow])
+        row.append(starlink_added[year])
         data.append(row)
 
     with (DATA / "orbit-history.csv").open("w", encoding="utf-8-sig", newline="") as handle:
-        header = ["year", *(f"{kind}_{key}" for kind in KINDS for key in ("in_orbit", "separated", "reentered"))]
+        header = ["year", *(f"{kind}_{key}" for kind in KINDS for key in ("in_orbit", "separated", "reentered")),
+                  "P_starlink_separated"]
         writer = csv.writer(handle)
         writer.writerow(header)
         writer.writerows(data)

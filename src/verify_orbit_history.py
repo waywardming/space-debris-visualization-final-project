@@ -16,16 +16,16 @@ def main():
     with gzip.open(RAW / "gcat-currentcat.tsv.gz", "rt", encoding="utf-8-sig", newline="") as file:
         delimit = csv.DictReader((line for line in file if not line.startswith("# ")), delimiter="\t")
         source = [(int(row["Satcat"]), row["Type"].strip()[:1], year_token(row["SDate"]), year_token(row["DDate"]),
-                   row["ExpandedStatus"].strip(), row["DeepCat"].strip())
+                   row["ExpandedStatus"].strip(), row["DeepCat"].strip(), row["Owner"].strip(), row["Name"].strip())
                   for row in delimit if row["#JCAT"].startswith("S") and row["Satcat"].strip().isdigit()]
     with (DATA / "orbit-history.csv").open(encoding="utf-8-sig", newline="") as file:
         expected = list(csv.reader(file))[1:]
 
     with sqlite3.connect(":memory:") as db:
-        db.execute("CREATE TABLE objects (id INTEGER PRIMARY KEY, kind, start, finish, result, deep)")
-        db.executemany("INSERT INTO objects VALUES (?,?,?,?,?,?)", source)
+        db.execute("CREATE TABLE objects (id INTEGER PRIMARY KEY, kind, start, finish, result, deep, owner, name)")
+        db.executemany("INSERT INTO objects VALUES (?,?,?,?,?,?,?,?)", source)
         db.execute("""CREATE VIEW eligible AS
-            SELECT kind, CAST(start AS INTEGER) AS first_year,
+            SELECT kind, owner, name, CAST(start AS INTEGER) AS first_year,
               CASE WHEN result = 'In Earth orbit' THEN 9999 ELSE CAST(finish AS INTEGER) END AS end_year
             FROM objects
             WHERE kind IN ('D','C','R','P') AND deep = '-' AND start BETWEEN '1957' AND '2026'
@@ -45,8 +45,11 @@ def main():
                                                 sum(end_year=:year) FROM eligible WHERE kind=:kind""",
                                     {"year": year, "kind": kind}).fetchone()
                 observed.extend(totals)
+            starlink = db.execute("""SELECT count(*) FROM eligible WHERE kind='P' AND owner='SPXS'
+                                     AND name LIKE 'starlink%' AND first_year=?""", (year,)).fetchone()[0]
+            observed.append(starlink)
             assert observed == counts, (year, observed, counts)
-    print("70 annual stocks and flows verified for D, C, R and P against 67,799 eligible objects.")
+    print("70 years of stocks, flows and Starlink separation counts verified against 67,799 eligible objects.")
 
 
 if __name__ == "__main__":

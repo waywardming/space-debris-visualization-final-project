@@ -1,0 +1,77 @@
+[
+  {
+    "file": "raw/gp-cosmos.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=cosmos-2251-debris&FORMAT=csv",
+    "sha256": "249f8db28910582bbb254fc88c924ddf15906c22d55567f9500a3bdb1b02a7e8"
+  },
+  {
+    "file": "raw/gp-cosmos1408.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?INTDES=1982-092&FORMAT=csv",
+    "sha256": "577b143dff266064d1a1323c8f7bae45a0ad451bce58df83f56285fd73320fb6"
+  },
+  {
+    "file": "raw/gp-fengyun.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=fengyun-1c-debris&FORMAT=csv",
+    "sha256": "c0ce00f48a98f1c729ffd8293e5408718f1afcc685cfcc2d972fa5221d033d03"
+  },
+  {
+    "file": "raw/gp-iridium.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=iridium-33-debris&FORMAT=csv",
+    "sha256": "e9f738b806ef444dfe766ea53bf41aeaebc6ba5d527a1170f145bbb8bb068d99"
+  },
+  {
+    "file": "raw/satcat.csv",
+    "url": "https://celestrak.org/pub/satcat.csv",
+    "sha256": "6272aaca0c8a6b70dbfb8286794671417266626acecd2122526020a26919c94c"
+  },
+  {
+    "file": "raw/station.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=csv",
+    "sha256": "3ff404d837260ab07838d68da81edd01fce0cddff0f1528f6a34cc3efd05ce8b"
+  },
+  {
+    "file": "raw/gp-noaa16.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?INTDES=2000-055&FORMAT=csv",
+    "sha256": "acfc3e4e76f572025b633d3225c7a59287f3b06205629df1e21316bb53b5233e"
+  },
+  {
+    "file": "raw/gp-noaa17.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?INTDES=2002-032&FORMAT=csv",
+    "sha256": "acf3e46765376f0c74691f4809ecbc9fd7176d3f5778450ca139432d8dc858c6"
+  },
+  {
+    "file": "raw/gp-cz22.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?INTDES=2022-151&FORMAT=csv",
+    "sha256": "03a83c62bfc87e174293fdf21eed70c1daf5b3be620108b72756c53ee7f4665f"
+  },
+  {
+    "file": "raw/gp-cz24.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?INTDES=2024-140&FORMAT=csv",
+    "sha256": "b7525781b440502eb8e3cf07e14a3d8aeeb1dd71fcd9ceafc532c43e10a7b390"
+  },
+  {
+    "file": "raw/gp-is33.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?INTDES=2016-053&FORMAT=csv",
+    "sha256": "2c32beeecdb620a379bed9d6b339893fffa49884f5b2ad2d903e884cb8fa8fe4"
+  },
+  {
+    "file": "raw/gp-active.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv",
+    "sha256": "14f8c01675bf2a70a877f51e9d4bdd11bc7920bc80e1e6643a7e3e468a862f18"
+  },
+  {
+    "file": "raw/gp-gpz-plus.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?SPECIAL=GPZ-PLUS&FORMAT=csv",
+    "sha256": "c5f4a6ae5736ef4e305b2721b877366f6fad056cd6549ea6b74f54336b2da264"
+  },
+  {
+    "file": "raw/gp-name-deb.csv",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?NAME=DEB&FORMAT=csv",
+    "sha256": "007c761d46539063541d22d66bd7b78b9720caaa2388ad0f2f27d490e64eddea"
+  },
+  {
+    "file": "raw/gcat-currentcat.tsv.gz",
+    "url": "https://planet4589.org/space/gcat/tsv/derived/currentcat.tsv",
+    "sha256": "023f82c0b5c43ed430b0c1d409e1a6871f0b3a80abb61fdf6764e7a30fa7ed9e"
+  }
+]

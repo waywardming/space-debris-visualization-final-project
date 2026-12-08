@@ -1,0 +1,4 @@
+* text=auto
+data/** -text
+data/ORBIT*.js linguist-generated=true
+src/orbit3d.bundle.js linguist-generated=true -diff

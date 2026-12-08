@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c15">
+  <title>碎片轨道图谱 · 轨道观测台</title>
+  <link rel="stylesheet" href="src/orbit3d.css">
+  <link rel="stylesheet" href="src/project.css">
+  <script defer src="data/ORBIT3D.js"></script>
+  <script defer src="data/ORBIT_LAYERS.js"></script>
+  <script defer src="data/ORBIT_BIRTH_YEARS.js"></script>
+  <script defer src="data/ORBIT_EARTH.js"></script>
+  <script defer src="src/orbit3d.bundle.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell top-row">
+      <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
+      <nav aria-label="页面导航">
+        <a href="index.html">作业首页</a>
+        <a href="01-年度演变.html">年度演变</a>
+        <span class="nav-current" aria-current="page">三维图谱</span>
+        <a href="03-避碰演示.html">避碰演示</a>
+      </nav>
+      <button id="open-method" class="quiet" type="button">数据与方法 <span aria-hidden="true">↗</span></button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">地球轨道 <span> / </span> 碎裂事件观测</p>
+        <h1 id="page-title">碎片轨道图谱</h1>
+        <p class="intro-copy">在同一时刻观察碎片、火箭体和在轨载荷。 <a class="inline-link" href="01-年度演变.html">查看 1957—2026 年的演变 ↗</a></p>
+      </div>
+      <div class="overview">
+        <div><span>场景碎片</span><strong id="overview-debris">—</strong></div>
+        <div><span>事件队列</span><strong id="overview-events">—</strong></div>
+        <div><span>传播模型</span><strong class="model-name">SGP4</strong></div>
+      </div>
+    </section>
+
+    <div class="observatory">
+      <aside class="sidebar filters" aria-label="轨道筛选">
+        <h2>观测范围</h2>
+        <div class="segmented" id="region" aria-label="按 SATCAT 远地点筛选">
+          <button type="button" data-region="near" aria-pressed="true">低于 2,000 km</button>
+          <button type="button" data-region="all" aria-pressed="false">全部高度</button>
+        </div>
+        <p class="hint">按 SATCAT 远地点划分</p>
+        <div class="sidebar-group">
+          <div class="group-heading"><h2>碎裂事件</h2><button type="button" id="all-events" class="text-button" aria-pressed="true">全部事件</button></div>
+          <div id="event-list" aria-label="选择碎裂事件"></div>
+        </div>
+        <div class="sidebar-group">
+          <h2>扩展编目</h2>
+          <div id="catalog-layers" aria-label="选择额外的编目图层"></div>
+        </div>
+        <div class="sidebar-group search-group">
+          <label for="object-search">查找场景物体</label>
+          <input type="search" id="object-search" placeholder="NORAD 编号或名称" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+        <details class="year-cut" id="year-cut">
+          <summary>碎片分离年份 <output id="year-cut-value" for="birth-year">不限</output></summary>
+          <label for="birth-year">显示该年及以前分离的碎片</label>
+          <input id="birth-year" type="range" min="1957" max="2026" step="1" value="2026">
+          <div><span>1957—2026</span><button type="button" class="text-button" id="clear-year-cut">恢复不限</button></div>
+        </details>
+        <label class="switch-row"><input id="show-trails" type="checkbox" checked> 参考轨道</label>
+      </aside>
+
+      <section id="stage" class="stage" aria-label="三维轨道视图">
+        <canvas id="orbit-view" tabindex="0" aria-label="可旋转和缩放的三维地球和轨道。使用方向键旋转，加减键缩放。"></canvas>
+        <canvas id="ground-view" hidden aria-label="所选物体地面轨迹"></canvas>
+        <div class="stage-views" id="stage-views" aria-label="轨道和地面轨迹视图">
+          <button type="button" data-view="orbit" aria-pressed="true">三维轨道</button>
+          <button type="button" data-view="ground" aria-pressed="false">地面轨迹</button>
+        </div>
+        <div class="stage-actions" id="stage-actions">
+          <button id="zoom-in" aria-label="放大" title="放大">+</button>
+          <button id="zoom-out" aria-label="缩小" title="缩小">−</button>
+          <button id="reset-view" aria-label="重置视角" title="重置视角">↺</button>
+        </div>
+        <div id="object-marker" class="object-marker" hidden><span></span><b id="marker-label"></b></div>
+        <p id="scene-message" class="scene-message" hidden></p>
+        <div class="stage-bottom">
+          <div id="scale-ruler" class="scale-ruler"><i></i><span class="mono" id="ruler-number">—</span></div>
+          <span class="stage-hint" id="stage-hint">TEME · 拖动旋转 · 滚动缩放</span>
+        </div>
+      </section>
+
+      <aside class="sidebar inspector" aria-label="选中物体详情">
+        <div class="group-heading"><h2>物体详情</h2><button id="locate-object" type="button" class="text-button">定位</button></div>
+        <div class="object-identity">
+          <span id="object-type" class="object-type"></span>
+          <h3 id="object-name">国际空间站</h3>
+          <p id="object-id" class="mono">NORAD 25544</p>
+        </div>
+        <dl class="metrics">
+          <div><dt>瞬时高度</dt><dd><strong id="object-height">—</strong><span>km</span></dd></div>
+          <div><dt>地心惯性速度</dt><dd><strong id="object-speed">—</strong><span>km/s</span></dd></div>
+          <div><dt>平均倾角</dt><dd><strong id="object-inclination">—</strong><span>°</span></dd></div>
+          <div><dt>平均周期</dt><dd><strong id="object-period">—</strong><span>min</span></dd></div>
+        </dl>
+        <div class="profile">
+          <div class="group-heading"><h3>高度剖面</h3><span>前向一平均周期</span></div>
+          <canvas id="profile-chart" width="260" height="79" aria-label="所选物体一个平均周期内的高度变化"></canvas>
+          <div class="profile-caption"><span>当前时刻</span><span id="profile-duration" class="mono"></span></div>
+        </div>
+        <dl class="orbital-details">
+          <div><dt>近地点 / 远地点 <small>SATCAT</small></dt><dd id="object-envelope">—</dd></div>
+          <div><dt>星下点 <small>WGS 84</small></dt><dd id="object-subpoint">—</dd></div>
+          <div><dt>根数历元 <small>UTC</small></dt><dd id="object-epoch" class="mono">—</dd></div>
+          <div><dt>距历元</dt><dd id="epoch-offset">—</dd></div>
+        </dl>
+        <a id="object-source" class="source-link" href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak 当前根数 ↗</a>
+      </aside>
+
+      <section class="timeline" aria-label="播放与历元设置">
+        <div class="transport">
+          <button id="play-time" type="button" aria-label="播放时间" title="播放时间" aria-describedby="playback-rate">▶</button>
+          <button id="reset-time" type="button" aria-label="回到参考时刻" title="回到参考时刻">↺</button>
+          <span id="playback-rate" class="mono" title="每秒推进 3 分钟">180×</span>
+        </div>
+        <div class="time-control">
+          <div class="time-row"><label for="time-slider">观测时刻 <span>UTC</span></label><output id="time-stamp" class="mono" for="time-slider"></output></div>
+          <input id="time-slider" type="range" min="-180" max="180" step="1" value="0">
+          <div class="time-ends mono"><span>03:00</span><span>06:00</span><span>09:00</span></div>
+        </div>
+        <div class="time-options">
+          <label>最大历元偏差<select id="max-age"><option value="24">24 小时</option><option value="48" selected>48 小时</option><option value="168">7 天</option></select></label>
+        </div>
+      </section>
+    </div>
+    <footer class="credits">
+      <span id="coverage-note"></span>
+      <span>轨道 CelesTrak <i>·</i> 地表 NASA Blue Marble</span>
+    </footer>
+    <noscript><p>启用 JavaScript 后即可查看三维轨道。</p></noscript>
+    <nav class="chapter-nav" aria-label="章节顺序">
+      <a href="01-年度演变.html">← 年度演变</a>
+      <a href="03-避碰演示.html">避碰演示 →</a>
+    </nav>
+  </main>
+
+  <dialog id="method-dialog" aria-labelledby="method-title">
+    <form method="dialog"><button class="dialog-close" aria-label="关闭">×</button></form>
+    <p class="eyebrow">数据与方法</p>
+    <h2 id="method-title">怎样读这幅图</h2>
+    <dl class="method-list">
+      <dt>各画的是什么？</dt>
+      <dd>彩点按事件或目录层着色，白点为国际空间站。扩展编目提供其他碎片、火箭体和在轨载荷。点径用于辨识。参考轨道每组最多 3 条，从观测时刻所在的整分钟向前传播一个平均周期。</dd>
+      <dt>用了什么坐标和尺度？</dt>
+      <dd>直接读取 CelesTrak 的 GP/OMM 数值并用 SGP4 传播。三维位置采用 TEME，地球与轨道共用公里比例。地球采用 WGS 84 椭球，按格林尼治平恒星时定位地表。星下点逐时刻转换，光照使用近似太阳方向。</dd>
+      <dt>时间和精度如何理解？</dt>
+      <dd>SATCAT 目录日期为 2026-12-05 UTC，目录近地点和远地点与 GP 计算的瞬时高度使用各自的数据口径。位置按选定历史时刻计算，显示与每条 GP 根数历元的时间差。小时筛选控制瞬时位置的传播跨度，实际位置误差还受观测和模型影响。</dd>
+      <dt>按分离年份筛选时，点的位置是哪一天？</dt>
+      <dd>年份来自 GCAT，只筛选当前快照中可匹配分离年份的碎片。点仍在所选 GP 时刻的位置。年度演变页提供各年独立统计的在轨存量。</dd>
+    </dl>
+    <p class="method-links"><a href="https://celestrak.org/NORAD/documentation/gp-data-formats.php" target="_blank" rel="noopener">CelesTrak GP 文档 ↗</a><a href="https://science.nasa.gov/svs/blue-marble-a-seamless-image-mosaic-of-the-earth-wms/" target="_blank" rel="noopener">NASA 地表影像 ↗</a></p>
+  </dialog>
+</body>
+</html>

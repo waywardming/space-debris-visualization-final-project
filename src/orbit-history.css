@@ -1,0 +1,82 @@
+.history { max-width: 1460px; }
+.history-intro { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 29px 0 24px; }
+.history-intro h1 { margin-block: 7px 9px; }
+.peak-reading { display: grid; border-left: 1px solid var(--line); padding: 3px 0 3px 20px; min-width: 180px; gap: 3px; }
+.peak-reading span, .peak-reading small { font-size: 11px; color: var(--muted); }
+#peak-year { appearance: none; border: 0; padding: 0; text-align: left; color: #ffcd8c; font-size: 24px; font-weight: 650; background: transparent; }
+#peak-year:hover { color: #ffe3bd; }
+.history-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(270px, 1.12fr); gap: 12px; }
+.history-panel { background: #0d1522; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.panel-header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.panel-header h2 { font-size: 17px; font-weight: 680; margin: 0; }
+.panel-header p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.kind-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+.kind-controls button { --kind: #ffc585; background: #111b2a; border: 1px solid #324156; padding: 6px 9px; font-size: 11px; border-radius: 6px; color: var(--muted); white-space: nowrap; }
+.kind-controls button[data-kind=C] { --kind: #8eb9ff; }
+.kind-controls button[data-kind=R] { --kind: #c3a4e9; }
+.kind-controls button::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; border-radius: 50%; background: var(--kind); }
+.kind-controls button[aria-pressed=true] { color: var(--kind); border-color: color-mix(in srgb, var(--kind) 48%, #18263b); background: color-mix(in srgb, var(--kind) 9%, #121b28); }
+.kind-controls button:hover { border-color: var(--kind); }
+.trend-chart { margin: 14px 0 0; position: relative; }
+#year-chart { display: block; width: 100%; height: clamp(277px, 25vw, 390px); cursor: crosshair; }
+.year-hover { position: absolute; z-index: 2; pointer-events: none; background: #101d2ef3; border: 1px solid #3d526b; border-radius: 6px; padding: 6px 9px; font-size: 11px; color: var(--text); white-space: nowrap; box-shadow: 0 5px 16px #05080f90; }
+.trend-chart figcaption { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 2px 0 10px 2px; color: var(--muted); font-size: 10.5px; }
+.trend-chart figcaption i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px -1px 0; }
+.legend-fill { background: #c69761; }
+.legend-stripe { background: repeating-linear-gradient(-45deg, #c69761 0 2px, #273847 2px 4px); }
+.history-timeline { display: grid; grid-template-columns: 39px minmax(0, 1fr) 29px 29px; gap: 9px; align-items: center; border-top: 1px solid var(--line); padding-top: 14px; }
+.history-timeline > button { border: 1px solid #35475e; border-radius: 7px; background: #121f31; color: var(--text); height: 35px; font-size: 18px; padding: 0; }
+.history-timeline > button:hover { border-color: var(--cyan); }
+.history-timeline #history-play { background: #9aeadf; color: #082226; height: 39px; font-size: 15px; border-color: #a5fff2; }
+.year-label { display: flex; justify-content: space-between; align-items: baseline; color: var(--soft); font-size: 11px; }
+.year-label output { color: var(--cyan); font-size: 12px; }
+#history-year { display: block; width: 100%; margin: 2px 0 0; height: 18px; accent-color: var(--cyan); cursor: pointer; }
+.year-ticks { display: flex; justify-content: space-between; gap: 2px; font-size: 9px; color: var(--muted); }
+.year-inspector .panel-header { align-items: baseline; }
+.year-date { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.year-count-label { color: var(--muted); font-size: 12px; margin: 21px 0 3px; }
+.year-count { display: block; font-size: clamp(32px, 4.5vw, 63px); letter-spacing: -.06em; line-height: 1.06; color: #ffd198; }
+.compare-line { color: #ffd39d; margin: 8px 0 3px; font-size: 12px; min-height: 19px; }
+#pin-year { padding-left: 0; }
+.flow-panel, .story-panel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.flow-panel h3, .story-panel h3 { font-size: 13px; margin: 0 0 10px; }
+.flow-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 55px; gap: 6px; align-items: center; font-size: 11px; color: var(--soft); padding: 5px 0; }
+.flow-row i { height: 6px; border-radius: 5px; background: #1d2a40; overflow: hidden; }
+.flow-row b { display: block; height: 100%; background: var(--cyan); border-radius: inherit; }
+.flow-row.reentry b { background: #f1a880; }
+.flow-row strong { text-align: right; color: var(--text); font-size: 12px; }
+.flow-row.net { display: flex; justify-content: space-between; margin-top: 5px; padding-top: 7px; border-top: 1px solid #172436; }
+.flow-row.net strong { color: var(--cyan); }
+.flow-row.net strong.drop { color: #ffb08f; }
+.story-panel p { margin: 0; color: var(--soft); font-size: 12px; line-height: 1.75; }
+#year-events { display: grid; gap: 6px; margin-top: 9px; }
+#year-events:empty { margin: 0; }
+#year-events a { color: #a9e6ee; font-size: 11px; }
+#view-survivors { display: inline-block; color: var(--cyan); font-size: 11px; margin-top: 12px; }
+.milestones { margin-top: 12px; padding-block: 16px; }
+#milestone-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.milestone { border: 1px solid #2c3c53; text-align: left; padding: 8px 9px; border-radius: 7px; background: #101a2a; display: grid; gap: 4px; min-width: 0; }
+.milestone:hover, .milestone[aria-pressed=true] { border-color: #ae885f; background: #2a2324; }
+.milestone b { color: #f5c58d; font-size: 13px; }
+.milestone span { color: var(--soft); font-size: 11px; line-height: 1.35; }
+.history-foot { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 20px; color: var(--muted); font-size: 11px; padding: 3px 0 14px; }
+.history-foot div { display: flex; gap: 15px; align-items: center; }
+.history-foot a, .history-foot button { color: var(--cyan); }
+.history-foot button { appearance: none; background: none; border: 0; padding: 0; font-size: inherit; }
+
+@media (max-width: 900px) {
+  .history-grid { grid-template-columns: minmax(0, 2fr) minmax(215px, 1fr); }
+  .history-panel { padding: 15px; }
+  .main-chart .panel-header { flex-direction: column; }
+  #milestone-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .history-intro { flex-direction: column; align-items: start; gap: 12px; padding-block: 18px; }
+  .peak-reading { grid-template-columns: auto auto; align-items: baseline; gap: 0 9px; border-left: 0; padding: 0; }
+  .peak-reading small { grid-column: 1 / -1; }
+  #peak-year { font-size: 17px; }
+  .history-grid { grid-template-columns: minmax(0, 1fr); }
+  #year-chart { height: 274px; }
+  .year-count { font-size: 47px; }
+  .milestones { margin-top: 10px; }
+}

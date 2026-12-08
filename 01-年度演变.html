@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c15">
+  <title>碎片如何累积 · 地球轨道年度演变</title>
+  <link rel="stylesheet" href="src/orbit3d.css">
+  <link rel="stylesheet" href="src/orbit-history.css">
+  <link rel="stylesheet" href="src/project.css">
+  <script defer src="data/ORBIT_HISTORY.js"></script>
+  <script defer src="src/orbit-history.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell top-row">
+      <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
+      <nav aria-label="页面导航">
+        <a href="index.html">作业首页</a>
+        <span class="nav-current" aria-current="page">年度演变</span>
+        <a href="02-三维图谱.html">三维图谱</a>
+        <a href="03-避碰演示.html">避碰演示</a>
+      </nav>
+      <a class="quiet" href="02-三维图谱.html">进入三维图谱 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="shell history">
+    <section class="history-intro" aria-labelledby="history-title">
+      <div>
+        <p class="eyebrow">地球轨道 <span>/</span> 1957—2026</p>
+        <h1 id="history-title">碎片如何累积</h1>
+        <p class="intro-copy">逐年查看碎片分离、再入，以及仍在轨道上的数量。</p>
+      </div>
+      <div class="peak-reading">
+        <span>碎片存量最高的年份</span>
+        <button type="button" id="peak-year" class="mono"></button>
+        <small id="peak-note"></small>
+      </div>
+    </section>
+    <div class="history-grid">
+      <section class="history-panel main-chart" aria-labelledby="trend-title">
+        <div class="panel-header">
+          <div><h2 id="trend-title">逐年在轨存量</h2><p>按 GCAT 记录的分离与再入年份回算</p></div>
+          <div class="kind-controls" aria-label="选择物体类别">
+            <button type="button" data-kind="D" aria-pressed="true">碎片</button>
+            <button type="button" data-kind="C" aria-pressed="false">分离部件</button>
+            <button type="button" data-kind="R" aria-pressed="false">火箭体</button>
+          </div>
+        </div>
+        <figure class="trend-chart">
+          <canvas id="year-chart" width="900" height="346" aria-label="1957 到 2026 年的在轨存量柱状图，可使用下方年份滑条查看数值"></canvas>
+          <div id="year-hover" class="year-hover" hidden></div>
+          <figcaption>
+            <span><i class="legend-fill"></i>所选类别</span>
+            <span><i class="legend-stripe"></i>2026 年截至 12 月 8 日</span>
+          </figcaption>
+        </figure>
+        <div class="history-timeline">
+          <button type="button" id="history-play" aria-label="播放年份" title="播放年份">▶</button>
+          <div>
+            <label class="year-label" for="history-year"><span>选取年份</span><output id="slider-year" class="mono" for="history-year"></output></label>
+            <input id="history-year" type="range" min="1957" max="2026" value="2026" step="1">
+            <div class="year-ticks mono"><span>1957</span><span>1980</span><span>2000</span><span>2026</span></div>
+          </div>
+          <button type="button" id="history-prev" aria-label="上一年" title="上一年">‹</button>
+          <button type="button" id="history-next" aria-label="下一年" title="下一年">›</button>
+        </div>
+      </section>
+
+      <aside class="history-panel year-inspector" aria-labelledby="year-inspector-title">
+        <div class="panel-header">
+          <h2 id="year-inspector-title">年份档案</h2>
+          <span id="inspector-date" class="year-date mono"></span>
+        </div>
+        <p id="year-count-label" class="year-count-label">在轨碎片</p>
+        <output id="year-count" class="year-count mono"></output>
+        <p id="year-compare" class="compare-line"></p>
+        <button type="button" class="text-button" id="pin-year">与选定年份对照</button>
+        <div class="flow-panel">
+          <h3>当年变化</h3>
+          <div class="flow-row"><span>分离入轨</span><i><b id="arriving-bar"></b></i><strong id="arriving" class="mono"></strong></div>
+          <div class="flow-row reentry"><span>再入</span><i><b id="leaving-bar"></b></i><strong id="leaving" class="mono"></strong></div>
+          <div class="flow-row net"><span>净变化</span><strong id="net-change" class="mono"></strong></div>
+        </div>
+        <div class="story-panel">
+          <h3 id="story-title">与上年对照</h3>
+          <p id="story-text"></p>
+          <div id="year-events"></div>
+          <a id="view-survivors" href="02-三维图谱.html">在三维快照中看这些年份留下的碎片 ↗</a>
+        </div>
+      </aside>
+    </div>
+
+    <section class="history-panel milestones" aria-labelledby="milestone-title">
+      <div class="panel-header">
+        <div><h2 id="milestone-title">关键年份</h2><p>选择事件所在年，查看当年轨道存量的变化。</p></div>
+      </div>
+      <div id="milestone-buttons"></div>
+    </section>
+    <footer class="history-foot">
+      <p>统计包含已编目且分离年份可判定的独立轨道物体。常规年份取年末，2026 取 12 月 8 日快照。</p>
+      <div><a href="data/orbit-history.csv" download>下载逐年数据 ↓</a><button type="button" id="history-method">数据与口径 ↗</button></div>
+    </footer>
+    <noscript><p>启用 JavaScript 后即可选择年份，也可下载逐年数据。</p></noscript>
+    <nav class="chapter-nav" aria-label="章节顺序">
+      <a href="index.html">← 作业首页</a>
+      <a href="02-三维图谱.html">三维图谱 →</a>
+    </nav>
+  </main>
+
+  <dialog id="history-dialog" aria-labelledby="history-method-title">
+    <form method="dialog"><button class="dialog-close" aria-label="关闭">×</button></form>
+    <p class="eyebrow">逐年存量估算</p>
+    <h2 id="history-method-title">数据与口径</h2>
+    <dl class="method-list">
+      <dt>哪几个类别？</dt>
+      <dd>使用 GCAT 的 D 碎裂碎片、C 分离部件和 R 火箭体。分类按编目类型。范围为有正式编号、终态在地球轨道或已知再入地球大气的对象。</dd>
+      <dt>哪一天开始计数？</dt>
+      <dd>用首个分离年份入账，用再入年份扣除。分离与再入同年的物体计入当年流量，年末存量为零。2026 年显示当前数据快照的年内结果。分离时间缺失、轨道状态无法判定的对象排除。</dd>
+      <dt>为什么会回落？</dt>
+      <dd>在轨存量同时受新增分离与再入影响。统计从当前编目回算，覆盖受观测、补录和分离日期精度影响。历史页展示数量，三维图谱显示单独的 GP 快照。</dd>
+    </dl>
+    <p class="method-links"><a href="https://planet4589.org/space/gcat/" target="_blank" rel="noopener">J. McDowell · GCAT ↗</a><a href="https://www.planet4589.org/space/gcat/web/cat/curcols.html" target="_blank" rel="noopener">字段定义 ↗</a></p>
+  </dialog>
+</body>
+</html>

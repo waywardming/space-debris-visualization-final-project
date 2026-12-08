@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c15">
+  <title>轨道交叉，就会碰撞吗？ · 避碰演示</title>
+  <link rel="stylesheet" href="src/orbit3d.css">
+  <link rel="stylesheet" href="src/conjunction.css">
+  <link rel="stylesheet" href="src/project.css">
+  <script defer src="src/conjunction.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell top-row">
+      <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
+      <nav aria-label="页面导航">
+        <a href="index.html">作业首页</a>
+        <a href="01-年度演变.html">年度演变</a>
+        <a href="02-三维图谱.html">三维图谱</a>
+        <span class="nav-current" aria-current="page">避碰演示</span>
+      </nav>
+      <a class="quiet" href="02-三维图谱.html">回到三维图谱 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="shell conjunction">
+    <header class="encounter-intro">
+      <div>
+        <p class="eyebrow">地球轨道 <span>/</span> 交会与避让</p>
+        <h1>轨道交叉，就会碰撞吗？</h1>
+        <p class="intro-copy">移动时间滑条，再调整航天器通过的时刻，观察两者最近会靠到多近。</p>
+      </div>
+      <span class="scenario-badge"><i></i>教学模型 · 虚拟物体</span>
+    </header>
+
+    <section class="scenario-controls demo-panel" aria-label="交会参数">
+      <div class="case-picker">
+        <span>交会情景</span>
+        <div id="encounter-cases" aria-label="选择情景">
+          <button type="button" data-case="close" aria-pressed="true">近距离交会</button>
+          <button type="button" data-case="staggered" aria-pressed="false">错时通过</button>
+        </div>
+      </div>
+      <div class="timing-control">
+        <label for="arrival-shift">航天器通过时刻调整 <output id="shift-readout" class="mono" for="arrival-shift">+1.20 s</output></label>
+        <input id="arrival-shift" type="range" min="-2.5" max="2.5" step="0.05" value="1.2">
+        <div class="control-ticks mono"><span>提前 2.5 s</span><span>0 s</span><span>推迟 2.5 s</span></div>
+      </div>
+      <button id="clear-shift" class="quiet" type="button">恢复原时刻</button>
+    </section>
+
+    <div class="encounter-grid">
+      <section class="demo-panel orbit-plane" aria-labelledby="plane-title">
+        <header class="demo-head">
+          <div><h2 id="plane-title">同一时刻的位置</h2><p>投影到局部平面，垂直于画面的间隔固定为 120 m。</p></div>
+          <div class="plane-legend"><span><i></i>航天器</span><span><i></i>碎片</span></div>
+        </header>
+        <canvas id="encounter-plane" width="740" height="326" aria-label="两条相交的投影轨迹和物体在当前演示时刻的位置"></canvas>
+        <div class="scene-time">
+          <button id="play-encounter" type="button" aria-label="播放交会" title="播放交会">▶</button>
+          <div>
+            <label for="encounter-time">演示时刻 <output id="time-readout" class="mono" for="encounter-time">0.00 s</output></label>
+            <input id="encounter-time" type="range" min="-5" max="5" step="0.01" value="0">
+            <div class="control-ticks mono"><span>−5 s</span><span>0 s</span><span>+5 s</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo-panel encounter-distance" aria-labelledby="distance-title">
+        <header class="demo-head">
+          <div><h2 id="distance-title">最近会靠到多近？</h2><p>曲线每一点都比较同一时刻的三维距离。</p></div>
+          <button id="nearest-time" type="button" class="quiet">跳到最近点</button>
+        </header>
+        <div class="metrics-row">
+          <div><span>原方案最近距离</span><strong id="baseline-distance" class="mono">—</strong></div>
+          <div><span>调整后最近距离</span><strong id="updated-distance" class="mono">—</strong></div>
+        </div>
+        <div class="distance-legend">
+          <span><i></i>原方案</span><span><i></i>调整后</span><span>竖线为演示时刻</span>
+        </div>
+        <canvas id="distance-chart" width="480" height="196" aria-label="原方案与调整后方案的三维距离随时间变化"></canvas>
+        <div class="distance-footer">
+          <div><span>当前间距</span><strong id="current-distance" class="mono">—</strong></div>
+          <div><span>调整后最近时刻（TCA）</span><strong id="tca-value" class="mono">—</strong></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="mission" aria-labelledby="mission-title">
+      <h2 id="mission-title">真实任务怎样判断是否避让</h2>
+      <div class="mission-steps">
+        <article class="demo-panel">
+          <h3><span></span>筛查近距离交会</h3>
+          <p>用两物体的预测轨迹查找最接近的时刻与距离。</p>
+          <a href="https://www.nasa.gov/cara/step-1-conjunction-event-prediction/" target="_blank" rel="noopener">NASA 交会预测 ↗</a>
+        </article>
+        <article class="demo-panel">
+          <h3><span></span>评估碰撞概率</h3>
+          <p>同时考虑预计最近距离、轨道位置的不确定性，以及两物体的尺寸。</p>
+          <a href="https://www.nasa.gov/cara/step-2-close-approach-risk-assessment/" target="_blank" rel="noopener">NASA 风险评估 ↗</a>
+        </article>
+        <article class="demo-panel">
+          <h3><span></span>规划机动并重新筛查</h3>
+          <p>机动会改变后续轨迹。把候选的新轨迹重新与编目物体比较，核查这次交会以及可能出现的其他交会。</p>
+          <a href="https://www.nasa.gov/cara/step-3-close-approach-risk-mitigation/" target="_blank" rel="noopener">NASA 避让流程 ↗</a>
+        </article>
+      </div>
+      <p class="demo-note">本页用两条局部匀速直线演示交会几何。调整通过时刻用于比较距离，实际任务还需要计算机动与碰撞概率。</p>
+    </section>
+    <noscript><p>启用 JavaScript 后可操作时间和避让控件。</p></noscript>
+    <nav class="chapter-nav" aria-label="章节顺序">
+      <a href="02-三维图谱.html">← 三维图谱</a>
+      <a href="index.html">作业首页 →</a>
+    </nav>
+  </main>
+</body>
+</html>

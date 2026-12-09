@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c15">
+  <link rel="icon" href="data:,">
   <title>天空里都有什么 · 轨道观测台</title>
   <link rel="stylesheet" href="src/orbit3d.css">
   <link rel="stylesheet" href="src/project.css">
@@ -100,22 +101,28 @@
           <h2>它们以什么倾角经过</h2>
           <div class="p3d-views stage-views" id="p3d-views" role="group" aria-label="视图切换">
             <button type="button" data-view="phase" aria-pressed="true">相图</button>
-            <button type="button" data-view="a" aria-pressed="false">剖面</button>
+            <button type="button" data-view="a" aria-pressed="false">A 环形</button>
             <button type="button" data-view="b" aria-pressed="false">B 壳层</button>
-            <button type="button" data-view="c" aria-pressed="false">C 点云</button>
+            <button type="button" data-view="c" aria-pressed="false">C 剖面</button>
           </div>
           <div class="p3d-c-tiers" id="p3d-c-tiers" role="group" aria-label="点数" hidden>
             <button type="button" data-points="7000" aria-pressed="true">7,000</button>
             <button type="button" data-points="14000" aria-pressed="false">14,000</button>
             <button type="button" data-points="all" aria-pressed="false">全部</button>
           </div>
+          <label class="p3d-cut p3d-b-cut" id="p3d-b-cut" hidden>
+            <span>开口</span>
+            <input type="range" id="p3d-b-cut-range" min="0" max="350" step="5" value="180"
+              aria-label="半球开口（度）">
+            <output class="mono" id="p3d-b-cut-value" for="p3d-b-cut-range">180°</output>
+          </label>
           <label class="p3d-cut" id="p3d-cut" hidden>
             <span>剖切角</span>
-            <input type="range" id="p3d-cut-range" min="0" max="350" step="5" value="90"
+            <input type="range" id="p3d-cut-range" min="0" max="350" step="5" value="180"
               aria-label="剖切角（度）">
-            <output class="mono" id="p3d-cut-value" for="p3d-cut-range">90°</output>
+            <output class="mono" id="p3d-cut-value" for="p3d-cut-range">180°</output>
           </label>
-          <button class="text-button p3d-replay" id="p3d-replay" type="button" hidden title="重播点云的逐层淡入">重播</button>
+          <button class="text-button p3d-replay" id="p3d-replay" type="button" hidden title="重播六环从内到外的生长动画">重播</button>
         </div>
         <canvas id="profile-canvas" tabindex="0"
           aria-label="左侧为高度分布柱形，右侧为高度与倾角的相图，两图共用纵向高度轴。点击柱子或格子可选择对应的层，图上移动鼠标可看该格的数量。"></canvas>
@@ -124,30 +131,30 @@
           <div class="p3d-main">
             <div class="p3d-globe" id="p3d-globe">
               <div class="p3d-hud" id="p3d-b-hud">
-                <p class="p3d-hud-title">B · 半剖球壳</p>
-                <p>径向分段压缩（0–2,000 占 55%，与左图纵轴同比例）</p>
-                <p>亮度 = 计数 · 合计 <b class="mono" id="p3d-total">—</b></p>
-                <p class="p3d-hud-gap">0 个编目物体 · 100 km 以下（径向已压缩）</p>
+                <p class="p3d-hud-title">B · 壳层剖面</p>
+                <p>七条边界线 · 点的高度 = 真实高度</p>
+                <p>开口 <b class="mono" id="p3d-b-cut-read">180°</b> · 点数 <b class="mono" id="p3d-b-render">—</b></p>
+                <p class="p3d-c-legend" id="p3d-b-legend"></p>
+                <p class="p3d-hud-note" id="p3d-b-note">中心暗盘 = 地球切面（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗</p>
               </div>
               <div class="p3d-hud p3d-a-hud" id="p3d-a-hud" hidden>
-                <p class="p3d-hud-title">剖面 · 环带 + 点云</p>
-                <p>半径 = 真实高度（三段压缩）· 方位 = 真实方位</p>
+                <p class="p3d-hud-title">A · 环形径向</p>
+                <p>半径 = 高度（三段压缩）· 角度 = 层内高度分箱</p>
                 <p id="p3d-a-render">渲染 —</p>
                 <p class="p3d-c-legend" id="p3d-a-legend"></p>
-                <p>剖切 <b class="mono" id="p3d-a-cut">90°</b> · 0–100 km 空带 <b class="mono">0</b> 个</p>
-                <p class="p3d-hud-note">点数为抽样，非全量 · 半径已压缩</p>
+                <p class="p3d-hud-note">柱高 = (数量 / 全局 max)^(1/3)</p>
               </div>
               <div class="p3d-hud p3d-c-hud" id="p3d-c-hud" hidden>
-                <p class="p3d-hud-title">C · 点云</p>
-                <p>位置 = SGP4 在 2026-12-07 06:00 UTC 的位置</p>
+                <p class="p3d-hud-title">C · 水平堆叠剖面</p>
+                <p>竖直 = 高度（同一套三段压缩）· 六块板同半径</p>
                 <p id="p3d-c-render">渲染 —</p>
                 <p class="p3d-c-legend" id="p3d-c-legend"></p>
-                <p class="p3d-hud-note">点数为抽样，非全量 · 地球未按比例</p>
+                <p class="p3d-hud-note">地球半穹顶（未按比例）· 点落在各自的板面内</p>
               </div>
               <canvas class="p3d-c-canvas" id="p3d-c-canvas" hidden
-                aria-label="C 点云纵向剖面：底部为未按比例的地球上半圆，上方是六层高度带；每个点是一个编目物体，纵坐标是高度，横坐标是轨道平面的水平投影。"></canvas>
+                aria-label="C 水平堆叠剖面：底部是未按比例的地球穹顶，上方六块同半径的板从下往上叠；每个点是一个编目物体，纵坐标是压缩后的高度，横坐标是水平位置投影。"></canvas>
               <p class="p3d-callout" id="p3d-callout" hidden><span aria-hidden="true">▲</span>0 个 · 100 km 以下</p>
-              <button class="p3d-reset" id="p3d-reset" type="button" title="回到默认视角（φ=45°、仰角 18°）">重置视角</button>
+              <button class="p3d-reset" id="p3d-reset" type="button" title="回到默认视角（方位 90°、仰角 11°）">重置视角</button>
             </div>
             <div class="p3d-labels" id="p3d-labels" aria-label="壳层范围与计数"></div>
           </div>

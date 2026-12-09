@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c15">
-  <title>太空垃圾 · 可视化大作业</title>
+  <title>地球轨道上的 28,055 个物体 · 可视化大作业</title>
   <link rel="stylesheet" href="src/orbit3d.css">
   <link rel="stylesheet" href="src/project.css">
 </head>
@@ -14,6 +14,7 @@
       <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
       <nav aria-label="页面导航">
         <span class="nav-current" aria-current="page">作业首页</span>
+        <a href="04-竖向剖面.html">竖向剖面</a>
         <a href="01-年度演变.html">年度演变</a>
         <a href="02-三维图谱.html">三维图谱</a>
         <a href="03-避碰演示.html">避碰演示</a>
@@ -23,33 +24,40 @@
   </header>
   <main class="shell project">
     <section class="project-intro" aria-labelledby="project-title">
-      <p class="eyebrow">可视化技术课程大作业</p>
-      <h1 id="project-title">地球轨道上的垃圾</h1>
-      <p>从 1957 年以来的碎片存量，到同一时刻的三维轨道，再看航天器如何评估一次近距离交会。</p>
+      <p class="eyebrow">可视化技术课程大作业 · 四页连读</p>
+      <h1 id="project-title">地球轨道上的 28,055 个物体</h1>
+      <p>从一次抬头开始，按高度、年份、位置看下去，收在一个距离上。</p>
     </section>
     <ol class="project-chapters" aria-label="展示顺序">
       <li>
+        <a class="chapter-card" href="04-竖向剖面.html">
+          <img src="预览/04-竖向剖面.png" alt="高度剖面柱状图与高度倾角相图的预览" width="1440" height="1050">
+          <div><span class="chapter-number mono">01</span><h2>天空里都有什么</h2><p>按高度剖开 28,055 个物体，切换两种高度口径。</p><span class="chapter-open">打开竖向剖面 ↗</span></div>
+        </a>
+      </li>
+      <li>
         <a class="chapter-card" href="01-年度演变.html">
           <img src="预览/01-年度演变.png" alt="逐年在轨碎片柱状图的预览" width="1440" height="1050">
-          <div><span class="chapter-number mono">01</span><h2>年度演变</h2><p>播放 1957—2026 年，对照在轨碎片与有效载荷数量。</p><span class="chapter-open">打开年度演变 ↗</span></div>
+          <div><span class="chapter-number mono">02</span><h2>它们是怎么堆起来的</h2><p>播放 1957—2026，对照碎片与载荷两条线。</p><span class="chapter-open">打开年度演变 ↗</span></div>
         </a>
       </li>
       <li>
         <a class="chapter-card" href="02-三维图谱.html">
           <img src="预览/02-三维图谱.png" alt="地球和周围不同颜色的碎片轨道点" width="1440" height="1050">
-          <div><span class="chapter-number mono">02</span><h2>三维图谱</h2><p>旋转地球，查看八组事件的碎片，点选物体核对轨道与地面轨迹。</p><span class="chapter-open">打开三维图谱 ↗</span></div>
+          <div><span class="chapter-number mono">03</span><h2>此刻它们都在哪里</h2><p>旋转地球，在 7,127 个传播点里核对一次事件。</p><span class="chapter-open">打开三维图谱 ↗</span></div>
         </a>
       </li>
       <li>
         <a class="chapter-card" href="03-避碰演示.html">
           <img src="预览/03-避碰演示.png" alt="交会轨迹与调整前后的距离曲线" width="1440" height="1050">
-          <div><span class="chapter-number mono">03</span><h2>避碰演示</h2><p>调整航天器通过的时刻，比较两套方案的最近距离。</p><span class="chapter-open">打开避碰演示 ↗</span></div>
+          <div><span class="chapter-number mono">04</span><h2>下一次会靠多近</h2><p>两个虚拟物体，调整通过时刻，看最近距离怎么变。</p><span class="chapter-open">打开避碰演示 ↗</span></div>
         </a>
       </li>
     </ol>
     <section id="datasets" class="project-sources" aria-labelledby="sources-title">
       <h2 id="sources-title">数据从哪里来</h2>
       <dl>
+        <div><dt>竖向剖面</dt><dd>CelesTrak SATCAT 与 GP/OMM 快照（2026-12-05）；近地点分 6 层，另标 100 km 以下空带；可切换半长轴口径。</dd></div>
         <div><dt>年度演变</dt><dd>Jonathan C. McDowell 的 GCAT Current Catalog，按分离与再入年份回算。<a href="data/orbit-history.csv" download>下载逐年统计 ↓</a></dd></div>
         <div><dt>三维图谱</dt><dd>CelesTrak SATCAT 与 GP/OMM 快照，地球纹理来自 NASA Blue Marble。</dd></div>
         <div><dt>避碰演示</dt><dd>两条局部匀速轨迹构成的虚拟案例，真实任务流程依据 NASA CARA 文档。</dd></div>

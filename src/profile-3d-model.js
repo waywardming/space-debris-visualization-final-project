@@ -65,17 +65,17 @@
   /** 嵌图外缘：真实比例的 40,000 km。 */
   const INSET = { from: 0, to: 40000, outerRadius: 1 + 40000 / EARTH_KM };
 
-  /** 主图切口与默认相机。 */
+  /** 主图切口与默认相机。B 默认切掉 180°，留下一个正对相机的半球剖面。 */
   const CUT = {
     startDeg: 0,
-    endDeg: 90,
-    // 方位 75°：偏离楔形平分线 30°，一张切面几乎侧对相机、另一张斜对，
-    // 于是读成"一个球被切掉一角"；45°（平分线）必然左右对称成心形/洋葱。
-    // 仰角 50°：再低（20–35°）缺口出不来，再高（65°+）六层被压扁。
-    azimuthDeg: 75,
-    elevationDeg: 50,
-    // 断轴后外缘在 5 个地球半径上，halfShort 取 5.02 让球刚好填满
-    halfShort: 5.02,
+    endDeg: 180,
+    // 相机方位取被切掉扇形的平分线（90°），仰角 14°：略高于水平，
+    // 既正对半球切面，又能看出球面不是一张平片。
+    azimuthDeg: 90,
+    elevationDeg: 14,
+    // 断轴后外缘在 5 个地球半径上。不给 5.02：相机从切口平分线偏 35° 后，
+    // 最外那条半弧在屏幕上斜过来，横向跨度超出 5.02 会跑出画布。
+    halfShort: 6.2,
   };
 
   /** GEO 环：L6 里最亮的一条 500 km 细分箱（近地点口径 1,013，占 L6 的 77.7%）。 */
@@ -310,6 +310,99 @@
   function sectionEntranceDuration(view) {
     const v = view || SECTION;
     return (SHELL_KEYS.length - 1) * v.entranceLayerStepMs + v.entranceFadeMs;
+  }
+
+  /**
+   * C 的水平堆叠剖面：地球在上半球（穹顶）坐在底部，六层板从下往上叠。
+   *
+   * 竖直轴沿用左图的三段断轴（0–2,000 占 55%、2,000–21,000 占 15%、
+   * 21,000–40,000 占 30%），所以板的厚度 = 该层映射后的高度差；层间再插
+   * gapPx 像素的缝（渲染时按画布高度换算成世界单位）。
+   * 六块板同半径，取画布宽度的 42%；地球半径不按比例，只用于识别。
+   *
+   * 水平投影：方位取传播位置在赤道平面内的真实方位；径向按该层内的
+   * 水平距离排序归一，让近圆轨道也铺满板面，而不是缩成中心的一小团。
+   */
+  const STACK = {
+    cutDeg: 180,
+    cutMinDeg: 0,
+    cutMaxDeg: 350,
+    cutStepDeg: 5,
+    // 仰角 0°：视线严格水平，顶面投影为零，远侧壁退化成一条零高度的线，
+    // 顶部不会再有"圆顶盖"；板厚是唯一的纵向编码。
+    // 方位 125°：切面法线与视线成 35°，正对相机的切面被水平压成
+    // 平行四边形，远端边缘向画面深处后退，不再读成平面正视图。
+    elevationDeg: 0,
+    azimuthDeg: 125,
+    radiusRatio: 0.42,
+    // 3 px 缝：6 px 相对最薄的 L2（约 20 px）太粗，会被读成单独一层。
+    gapPx: 3,
+    pointSizePx: 1.7,
+    // 地球穹顶半径：板半径的 45%（直径 = 板宽的 45%，仍不抢主体）
+    earthRadiusRatio: 0.45,
+    // 侧壁负责把"往里弯的壳面"读成面，而不是一片暗雾。
+    // 必须等于 cutFaceOpacity：接缝处侧壁退晕系数为 1.0，若两者不等，
+    // 切面与外壁之间会出现一道硬竖接缝，整摞被读成两块拼接。
+    slabOpacity: 0.42,
+    cutFaceOpacity: 0.42,
+    boundaryOpacity: 0.55,
+    boundaryDash: 5,
+    boundaryGap: 3.5,
+    boundaryAlts: [100, 400, 600, 900, 2000, 21000, 40000],
+  };
+
+  /** B 线分割点云的视觉常量。 */
+  const B_VIEW = {
+    cutDeg: 180,
+    cutMinDeg: 0,
+    cutMaxDeg: 350,
+    cutStepDeg: 5,
+    pointSizePx: 1.7,
+    pointOpacity: 1,
+    pointDimOpacity: 0.2,
+    boundaryOpacity: 0.55,
+    boundaryDimOpacity: 0.17,
+    boundaryBrightOpacity: 0.82,
+  };
+
+  /**
+   * 六块板的竖直布局。heightWorld 是 0–40,000 km 映射到的总高度；
+   * gapWorld 是层间空隙。返回每块板的映射端点与插入空隙后的实际端点：
+   *   mappedFrom/To = axisFraction × heightWorld（与纵轴一致）
+   *   yBottom/yTop  = mapped + index × gapWorld（实际绘制位置）
+   * thickness 只由映射端点决定，与 gap 无关。
+   */
+  function stackPlateLayout(heightWorld, gapWorld) {
+    const h = Number.isFinite(heightWorld) ? heightWorld : 1;
+    const g = Number.isFinite(gapWorld) ? gapWorld : 0;
+    const plates = SHELL_KEYS.map((key, index) => {
+      const bounds = SHELL_BOUNDS[key];
+      const fFrom = axisFraction(bounds[0]);
+      const fTo = axisFraction(bounds[1]);
+      const mappedFrom = fFrom * h;
+      const mappedTo = fTo * h;
+      return {
+        key,
+        index,
+        from: bounds[0],
+        to: bounds[1],
+        fFrom,
+        fTo,
+        mappedFrom,
+        mappedTo,
+        gapOffset: index * g,
+        yBottom: mappedFrom + index * g,
+        yTop: mappedTo + index * g,
+        thickness: mappedTo - mappedFrom,
+      };
+    });
+    return {
+      plates,
+      heightWorld: h,
+      gapWorld: g,
+      top: plates[plates.length - 1].yTop,
+      bottom: plates[0].yBottom,
+    };
   }
 
   /** 剖切角（度）→ 被挖掉的弧度 [0, cut)。 */
@@ -596,6 +689,8 @@
     LAYER_COLORS,
     C_VIEW,
     SECTION,
+    STACK,
+    B_VIEW,
     EXPECTED,
     radiusOf,
     axisFraction,
@@ -604,6 +699,7 @@
     ringEntranceDuration,
     barHeightOf,
     buildRings,
+    stackPlateLayout,
     hash32,
     seedOf,
     largestRemainder,

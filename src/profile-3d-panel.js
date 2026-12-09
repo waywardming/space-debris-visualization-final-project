@@ -37,6 +37,13 @@
   const cutEl = byId("p3d-cut");
   const cutRangeEl = byId("p3d-cut-range");
   const cutValueEl = byId("p3d-cut-value");
+  const bCutEl = byId("p3d-b-cut");
+  const bCutRangeEl = byId("p3d-b-cut-range");
+  const bCutValueEl = byId("p3d-b-cut-value");
+  const bRenderEl = byId("p3d-b-render");
+  const bLegendEl = byId("p3d-b-legend");
+  const bCutReadEl = byId("p3d-b-cut-read");
+  const bNoteEl = byId("p3d-b-note");
   const insetCardEl = byId("p3d-inset-card");
   const chartTipEl = byId("chart-tip");
   const replayEl = byId("p3d-replay");
@@ -52,12 +59,15 @@
     datum: "perigee",
     kinds: { PAY: true, DEB: true, RB: true },
     layer: "L2",
+    // B 的选中层：null = 未选中（全部满亮）；点左栏/三维里的点后才进入选中态。
+    selected: null,
     profile: null,
     shells: [],
     rings: null,
     plan: null,
     points: S.POINT_DEFAULT,
-    cut: S.SECTION.cutDeg,
+    cut: S.STACK.cutDeg,
+    bCut: S.B_VIEW.cutDeg,
     leo: { count: 0, share: 0, basis: 0 },
     geo: null,
   };
@@ -71,14 +81,24 @@
       const cutParam = Number(params.get("cut"));
       if (
         Number.isFinite(cutParam) &&
-        cutParam >= S.SECTION.cutMinDeg &&
-        cutParam <= S.SECTION.cutMaxDeg
+        cutParam >= S.STACK.cutMinDeg &&
+        cutParam <= S.STACK.cutMaxDeg
       ) {
         state.cut = cutParam;
       }
     }
+    if (params.has("bcut")) {
+      const bCutParam = Number(params.get("bcut"));
+      if (
+        Number.isFinite(bCutParam) &&
+        bCutParam >= S.B_VIEW.cutMinDeg &&
+        bCutParam <= S.B_VIEW.cutMaxDeg
+      ) {
+        state.bCut = bCutParam;
+      }
+    }
   } catch (error) {
-    // file:// 下读取失败就保持默认 7,000 / 90°
+    // file:// 下读取失败就保持默认 7,000 / C 180° / B 180°
   }
 
   function readForcedNorad() {
@@ -101,17 +121,31 @@
   const footNote = profileStage.querySelector(".p3d-foot");
   const secondTitle = profileStage.querySelectorAll(".panel-head h2")[1] || null;
   const phaseTitle = secondTitle ? secondTitle.textContent : "";
-  // B 的脚注原样保存：切到 A 再切回 B 时逐字还原，B 的 DOM 与像素都不变。
-  const B_FOOT = footNote ? footNote.innerHTML : "";
   const resetEl = byId("p3d-reset");
-  // 重置按钮的提示语按视图切换；B 的原文逐字保存，切回 B 时还原。
-  const B_RESET_TITLE = resetEl ? resetEl.title : "";
-  const A_RESET_TITLE = `回到默认视角（方位 ${S.SECTION.azimuthDeg}°、仰角 ${S.SECTION.elevationDeg}°）`;
+  // 重置按钮的提示语按视图切换。
+  const B_RESET_TITLE = `回到默认视角（从切面平分线偏 35°、仰角 ${S.CUT.elevationDeg}°，外曲面在左）`;
+  const A_RESET_TITLE = `回到默认视角（方位 ${S.RING_VIEW.azimuthDeg}°、仰角 ${S.RING_VIEW.elevationDeg}°）`;
+  const C_RESET_TITLE = `回到默认视角（方位 ${S.STACK.azimuthDeg}°、仰角 ${S.STACK.elevationDeg}°）`;
   const A_FOOT =
-    "<b>半径与方位 = 真实高度与方位；环带 = 六层（径向分段压缩）；剖切 = 被挖掉的扇形；点数为抽样。</b>" +
-    "每个点是一个编目物体：半径 = 它自己高度的压缩半径（0–2,000 占 55%、2,000–21,000 占 15%、21,000–40,000 占 30%，与 B 同一套三段断轴），" +
-    "方位 = SGP4 在参考时刻的真实方位；颜色 = 近地点/半长轴所在的层。" +
-    "剖切角 0° = 完整一圈、90° = 默认、350° = 只剩 350°–360° 的一小片；滑块只改绘制与筛选，不重算位置。";
+    "<b>六环 = 六层；95 根柱 = 95 个高度 bin；柱高 = (bin 数量 / 全局 max)^(1/3)。</b>" +
+    "半径用与 B 相同的三段断轴（0–2,000 占 55%、2,000–21,000 占 15%、21,000–40,000 占 30%），" +
+    "角度只由 bin 的高度范围决定；环之间留暗缝，每环地面是 #101b2c 的环带。" +
+    "没有点云、没有剖切；柱高跨环共用一个全局 max，可以直接比。";
+  const B_FOOT =
+    "<b>层间以边界线分隔；点的高度即真实高度；厚度不另编码，数字见标签。</b>" +
+    "七条虚线环分别落在 100 / 400 / 600 / 900 / 2,000 / 21,000 / 40,000 km，" +
+    "点和线共用同一套三段压缩半径（否则 LEO 四层只差几像素，读不出来）。" +
+    "开口 0° = 完整球、180° = 半球、350° = 只剩 350°–360° 的一小片；" +
+    "切口内的点与线不画。点数为抽样，颜色 = 层。" +
+    "<b>赤道面上那条扁环是 GEO/MEO 的真实轨道面（倾角 ≈ 0°），不是边界线。</b>" +
+    "它们被 14° 仰角压到 0.24 倍，只有几百个点，所以看上去像一条虚线。";
+  const C_FOOT =
+    "<b>竖直轴 = 高度，沿用左图三段压缩；地球穹顶在底部，六块板从下往上叠。</b>" +
+    "板厚 = 该层映射后的高度差，六块板同半径（画布宽度的 42%），层间留 3 px 空隙；" +
+    "每块板上下各有一圈虚线边界。点的 y = 压缩高度，x/z = 水平位置按板半径归一后的投影" +
+    "（方位保留真实值，径向按层内水平距离排序归一，避免近圆轨道缩成中心一团）；" +
+    "剖切角 0° = 完整一圈、180° = 默认半圆（切面斜 35° 对着视线，左侧露出外壁）、" +
+    "350° = 只剩一小片。地球半径不按比例，只做识别，故用纯色不贴图。";
 
   function shortBaseTime() {
     const iso = (window.ORBIT3D && window.ORBIT3D.baseTime) || "";
@@ -193,18 +227,20 @@
 
     renderLabels();
     updateHud();
-    drawInset();
 
     if (controller) {
       controller.setShells(state.shells);
-      controller.setGeo(state.geo);
-      controller.setSelected(state.layer);
-      if (state.view === "a") {
-        controller.setSectionPlan(state.plan);
-        controller.setSectionCut(state.cut);
+      controller.setSelected(state.selected);
+      if (state.view === "a") controller.setRingPlan(state.rings);
+      if (state.view === "b") controller.setBPlan(state.plan);
+      if (state.view === "c") {
+        controller.setStackPlan(state.plan);
+        controller.setStackCut(state.cut);
       }
-      if (state.view === "c") controller.setCloudPlan(state.plan);
+      // 有些嵌入环境会暂停 rAF；状态变化后同步出一帧，保证画面与数据一致。
+      if (typeof controller.renderNow === "function") controller.renderNow();
     }
+    updateLabelSelection();
   }
 
   /* ------------------------------------------------------------------ *
@@ -285,10 +321,19 @@
     labelsEl.replaceChildren(fragment);
   }
 
+  /** B 的选中态：有选中时只亮那一行，其余行压暗；未选中时全部正常。 */
+  function updateLabelSelection() {
+    if (!labelsEl) return;
+    const inB = state.view === "b";
+    labelsEl.classList.toggle("has-selection", inB && Boolean(state.selected));
+    for (const row of labelsEl.querySelectorAll(".p3d-row")) {
+      row.dataset.selected = String(inB && row.dataset.shell === state.selected);
+    }
+  }
+
   /* ------------------------------------------------------------------ *
    * A 的常驻标签列：每环 range · count，与 3D 里的环标签同一份数字
-   * ------------------------------------------------------------------ */
-  function renderRingLabels() {
+   * ------------------------------------------------------------------ */  function renderRingLabels() {
     const rings = state.rings.rings;
     const max = Math.max(1, ...rings.map((ring) => ring.total));
     const fragment = document.createDocumentFragment();
@@ -369,17 +414,36 @@
     if (datum) datum.textContent = M.DATUMS[state.datum].short;
     const total = byId("p3d-total");
     if (total) total.textContent = fmt(state.profile ? state.profile.inFrame : 0);
+
     const aRender = byId("p3d-a-render");
-    if (aRender && state.plan && state.profile) {
+    if (aRender && state.rings) {
+      const sum = state.rings.rings.reduce((acc, ring) => acc + ring.total, 0);
+      const zeroCount = state.rings.rings.reduce((acc, ring) => acc + ring.bins.filter((bin) => bin.zero).length, 0);
       aRender.innerHTML =
-        `渲染 <b class="mono">${fmt(state.plan.rendered)}</b> / <b class="mono">${fmt(state.profile.inFrame)}</b>` +
-        `（按层等比：<span class="mono">${state.plan.counts.map((value) => fmt(value)).join(" / ")}</span>）`;
-      aRender.title =
-        "每层按该层物体数等比抽样，固定种子；总数不足时按最大余额法分配名额";
+        `<b class="mono">${state.rings.binCount}</b> 个 bin（${zeroCount} 个空 bin）· ` +
+        `<b class="mono">${fmt(sum)}</b> 个物体 · max <b class="mono">${fmt(state.rings.maxBin)}</b>`;
+      aRender.title = "95 个高度 bin 全部画成柱子；零 bin 保留为环带上的空位";
     }
     const aLegend = byId("p3d-a-legend");
-    if (aLegend && state.plan) {
-      aLegend.innerHTML = state.plan.keys
+    if (aLegend && state.rings) {
+      aLegend.innerHTML = state.rings.rings
+        .map(
+          (ring) =>
+            `<span class="p3d-c-key"><i style="background:${S.LAYER_COLORS[ring.key]}"></i>${ring.key}` +
+            `<em>${fmt(ring.total)}</em></span>`
+        )
+        .join("");
+    }
+
+    const bRender = bRenderEl;
+    if (bRender && state.plan && state.profile) {
+      bRender.innerHTML =
+        `<b class="mono">${fmt(state.plan.rendered)}</b> / <b class="mono">${fmt(state.profile.inFrame)}</b>`;
+      bRender.title =
+        "每层按该层物体数等比抽样，固定种子；点数与 C 共用同一份抽样，切档不洗牌";
+    }
+    if (bLegendEl && state.plan) {
+      bLegendEl.innerHTML = state.plan.keys
         .map(
           (key, index) =>
             `<span class="p3d-c-key"><i style="background:${S.LAYER_COLORS[key]}"></i>${key}` +
@@ -387,8 +451,13 @@
         )
         .join("");
     }
-    const aCut = byId("p3d-a-cut");
-    if (aCut) aCut.textContent = `${state.cut}°`;
+    if (bCutReadEl) bCutReadEl.textContent = `${state.bCut}°`;
+    if (bNoteEl) {
+      bNoteEl.textContent =
+        state.bCut > 0
+          ? "中心暗盘 = 地球切面（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗"
+          : "完整地球（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗";
+    }
 
     const cRender = byId("p3d-c-render");
     if (cRender && state.plan && state.profile) {
@@ -396,7 +465,7 @@
         `渲染 <b class="mono">${fmt(state.plan.rendered)}</b> / <b class="mono">${fmt(state.profile.inFrame)}</b>` +
         `（按层等比：<span class="mono">${state.plan.counts.map((value) => fmt(value)).join(" / ")}</span>）`;
       cRender.title =
-        `近地点口径下三层合计 ${fmt(state.plan.rendered)} 个；左栏与右栏仍是全量计数，不受抽样影响`;
+        "与 B 共用同一份传播结果与抽样；左栏与右栏仍是全量计数，不受抽样影响";
     }
     const cLegend = byId("p3d-c-legend");
     if (cLegend && state.plan) {
@@ -563,7 +632,6 @@
   function layoutPane() {
     if (state.view !== "b" && state.view !== "a" && state.view !== "c") return;
     if (controller) controller.resize();
-    if (state.view === "b") drawInset();
   }
 
   /* ------------------------------------------------------------------ *
@@ -622,28 +690,32 @@
     profileStage.classList.toggle("is-c", inC);
     if (footNote) {
       footNote.hidden = !in3d;
-      if (in3d) footNote.innerHTML = inC ? cloudFoot() : inA ? A_FOOT : B_FOOT;
+      if (in3d) footNote.innerHTML = inC ? C_FOOT : inA ? A_FOOT : B_FOOT;
     }
     if (secondTitle) {
       secondTitle.textContent = inA
-        ? "把六层铺成环，点站回真实方位"
+        ? "把 95 根柱子绕成六环"
         : inB
-          ? "切开之后有几层壳"
+          ? "半球切开之后，点落在哪一层"
           : inC
-            ? "它们此刻在天上哪"
+            ? "地球在下面，层往上叠"
             : phaseTitle;
     }
     if (hudBEl) hudBEl.hidden = !inB;
     if (hudAEl) hudAEl.hidden = !inA;
     if (hudCEl) hudCEl.hidden = !inC;
-    if (insetCardEl) insetCardEl.hidden = !inB;
-    if (resetEl) resetEl.title = inA ? A_RESET_TITLE : inC ? "回到默认视角（方位 -62°、仰角 24°）" : B_RESET_TITLE;
+    // B 现在只保留地球 + 边界线 + 点，真实比例嵌图不再参与叙事
+    if (insetCardEl) insetCardEl.hidden = true;
+    if (resetEl) resetEl.title = inA ? A_RESET_TITLE : inC ? C_RESET_TITLE : B_RESET_TITLE;
     if (replayEl) replayEl.hidden = !inA;
-    // 点数档位在剖面与 C 都用：同一份抽样计划，切档不洗牌。
-    if (tiersEl) tiersEl.hidden = !(inC || inA);
-    if (cutEl) cutEl.hidden = !inA;
+    // 点数档位在 B 与 C 都用：同一份抽样计划，切档不洗牌。
+    if (tiersEl) tiersEl.hidden = !(inC || inB);
+    if (cutEl) cutEl.hidden = !inC;
     if (cutRangeEl) cutRangeEl.value = String(state.cut);
     if (cutValueEl) cutValueEl.textContent = `${state.cut}°`;
+    if (bCutEl) bCutEl.hidden = !inB;
+    if (bCutRangeEl) bCutRangeEl.value = String(state.bCut);
+    if (bCutValueEl) bCutValueEl.textContent = `${state.bCut}°`;
   }
 
   function writeUrl() {
@@ -652,7 +724,7 @@
       if (state.view === "phase") url.searchParams.delete("view");
       else url.searchParams.set("view", state.view);
       if (
-        (state.view === "c" || state.view === "a") &&
+        (state.view === "c" || state.view === "b") &&
         state.points !== S.POINT_DEFAULT &&
         state.points !== 7000
       ) {
@@ -660,10 +732,15 @@
       } else {
         url.searchParams.delete("points");
       }
-      if (state.view === "a" && state.cut !== S.SECTION.cutDeg) {
+      if (state.view === "c" && state.cut !== S.STACK.cutDeg) {
         url.searchParams.set("cut", String(state.cut));
       } else {
         url.searchParams.delete("cut");
+      }
+      if (state.view === "b" && state.bCut !== S.B_VIEW.cutDeg) {
+        url.searchParams.set("bcut", String(state.bCut));
+      } else {
+        url.searchParams.delete("bcut");
       }
       history.replaceState(null, "", url);
     } catch (error) {
@@ -680,7 +757,19 @@
         cut: S.CUT,
         gap: { ...S.GAP, rIn: S.radiusOfAlt(S.GAP.from), rOut: S.radiusOfAlt(S.GAP.to) },
         geo: state.geo,
-        selected: state.layer,
+        selected: state.selected,
+        bCutDeg: state.bCut,
+        radiusOfAlt: S.radiusOfAlt,
+        boundaryAlts: S.STACK.boundaryAlts,
+        ringView: S.RING_VIEW,
+        stackView: S.STACK,
+        stack: {
+          axisFraction: S.axisFraction,
+          boundaries: S.STACK.boundaryAlts.map((alt) => ({
+            alt,
+            radius: S.radiusOfAlt(alt),
+          })),
+        },
         sectionView: S.SECTION,
         sectionCutDeg: state.cut,
         section: {
@@ -706,6 +795,7 @@
         onRender: () => updateCallout(),
       });
     } catch (error) {
+      if (typeof console !== "undefined" && console.error) console.error(error);
       controller = null;
       webglOk = false;
       if (warnEl) {
@@ -729,26 +819,9 @@
     return controller;
   }
 
-  /** 把"0 个"图注钉在 0–100 km 接缝的投影点上：红环不再靠亮度抢眼，改由箭头指出。 */
+  /** B 已去掉接缝高亮与装饰，旧图注不再使用。 */
   function updateCallout() {
-    if (!calloutEl) return;
-    if (!controller || state.view !== "b") {
-      calloutEl.hidden = true;
-      return;
-    }
-    // 钉在空带外缘再往外 1.9 个地球半径处：压在 L4 的暗带上，
-    // 不遮地球、不遮红环，▲ 正好指回 0–100 km。
-    const point = controller.project(2.5, 90, -52);
-    const width = globeEl.clientWidth;
-    const height = globeEl.clientHeight;
-    if (point.behind || width < 60 || point.x < 0 || point.x > width || point.y < 0 || point.y > height) {
-      calloutEl.hidden = true;
-      return;
-    }
-    const half = 58;
-    calloutEl.hidden = false;
-    calloutEl.style.left = `${Math.min(Math.max(point.x, half), width - half)}px`;
-    calloutEl.style.top = `${point.y}px`;
+    if (calloutEl) calloutEl.hidden = true;
   }
 
   /** A 的悬停提示：高度范围 · 数量（空 bin 也如实说 0，不藏）。 */
@@ -820,8 +893,14 @@
 
   /** 选层只有一个入口：点左栏那个层按钮，让 profile.js 自己改 URL 与色带。 */
   function selectLayer(key) {
+    if (!key) return;
+    state.selected = key;
     const button = document.querySelector(`#layer-list button[data-layer="${key}"]`);
     if (button) button.click();
+    else {
+      updateLabelSelection();
+      if (controller) controller.setSelected(state.selected);
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -840,7 +919,7 @@
       state.points =
         button.dataset.points === "all" ? "all" : Number(button.dataset.points);
       updateButtons();
-      if (state.view === "c" || state.view === "a") sync();
+      if (state.view === "c" || state.view === "b") sync();
       writeUrl();
     });
   }
@@ -848,13 +927,30 @@
   if (cutRangeEl) {
     cutRangeEl.addEventListener("input", () => {
       state.cut = Math.max(
-        S.SECTION.cutMinDeg,
-        Math.min(S.SECTION.cutMaxDeg, Number(cutRangeEl.value) || 0)
+        S.STACK.cutMinDeg,
+        Math.min(S.STACK.cutMaxDeg, Number(cutRangeEl.value) || 0)
       );
       if (cutValueEl) cutValueEl.textContent = `${state.cut}°`;
-      const aCut = byId("p3d-a-cut");
-      if (aCut) aCut.textContent = `${state.cut}°`;
-      if (controller && state.view === "a") controller.setSectionCut(state.cut);
+      if (controller && state.view === "c") controller.setStackCut(state.cut);
+      writeUrl();
+    });
+  }
+
+  if (bCutRangeEl) {
+    bCutRangeEl.addEventListener("input", () => {
+      state.bCut = Math.max(
+        S.B_VIEW.cutMinDeg,
+        Math.min(S.B_VIEW.cutMaxDeg, Number(bCutRangeEl.value) || 0)
+      );
+      if (bCutValueEl) bCutValueEl.textContent = `${state.bCut}°`;
+      if (bCutReadEl) bCutReadEl.textContent = `${state.bCut}°`;
+    if (bNoteEl) {
+      bNoteEl.textContent =
+        state.bCut > 0
+          ? "中心暗盘 = 地球切面（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗"
+          : "完整地球（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗";
+    }
+      if (controller && state.view === "b") controller.setBCut(state.bCut);
       writeUrl();
     });
   }
@@ -882,9 +978,18 @@
   const kindToggles = byId("kind-toggles");
   if (kindToggles) kindToggles.addEventListener("change", () => sync());
   const layerList = byId("layer-list");
-  if (layerList) layerList.addEventListener("click", () => sync());
+  if (layerList) {
+    layerList.addEventListener("click", (event) => {
+      const row = event.target.closest("button[data-layer]");
+      if (row) state.selected = row.dataset.layer;
+      sync();
+    });
+  }
   // 直接点左图柱子/格子也会换层：profile.js 的 canvas 监听先注册，这里拿到的是新状态
-  profileCanvas.addEventListener("click", () => sync());
+  profileCanvas.addEventListener("click", () => {
+    state.selected = readLayer();
+    sync();
+  });
 
   window.addEventListener("resize", () => layoutPane());
   if (typeof ResizeObserver === "function") {
@@ -922,11 +1027,19 @@
         view: state.view,
         datum: state.datum,
         layer: state.layer,
+        selected: state.selected,
+        bCut: state.bCut,
+        cut: state.cut,
         kinds: { ...state.kinds },
         webgl2: webglOk,
         contextsCreated: G && typeof G.contextsCreated === "function" ? G.contextsCreated() : 0,
         renderer: controller ? controller.stats() : null,
         scene: controller ? controller.describe() : null,
+        b: controller && typeof controller.describeB === "function" ? controller.describeB() : null,
+        bPoints:
+          controller && typeof controller.describeBPoints === "function"
+            ? controller.describeBPoints()
+            : null,
         shells: state.shells.map((shell) => ({
           key: shell.key,
           from: shell.from,
@@ -966,9 +1079,15 @@
           controller && typeof controller.describeRings === "function"
             ? controller.describeRings()
             : null,
-        section: controller && typeof controller.describeSection === "function"
-          ? controller.describeSection()
-          : null,
+        stack:
+          controller && typeof controller.describeStack === "function"
+            ? controller.describeStack()
+            : null,
+        // 兼容旧字段名
+        section:
+          controller && typeof controller.describeStack === "function"
+            ? controller.describeStack()
+            : null,
         animation: controller ? controller.describeAnimation() : null,
         points: {
           tier: state.points,
@@ -993,25 +1112,61 @@
       };
     },
     setView,
-    select: selectLayer,
+    /** 选中某一层；传 null 取消选中（B 的其余层恢复满亮）。 */
+    select(key) {
+      if (key == null) {
+        state.selected = null;
+        if (controller) controller.setSelected(null);
+        updateLabelSelection();
+        return;
+      }
+      selectLayer(key);
+    },
     replayEntrance() {
       if (controller) controller.replayEntrance();
     },
-    /** 切点数档位（7000 / 14000 / "all"），剖面与 C 共用，测试与截图用。 */
+    /** 嵌入环境 rAF 暂停时，测试与截图用：同步渲染当前 scene。 */
+    renderNow() {
+      if (controller && typeof controller.renderNow === "function") controller.renderNow();
+    },
+    /** 切点数档位（7000 / 14000 / "all"），B 与 C 共用，测试与截图用。 */
     setPoints(value) {
       state.points = value === "all" ? "all" : Number(value);
       updateButtons();
-      if (state.view === "c" || state.view === "a") sync();
+      if (state.view === "c" || state.view === "b") sync();
       writeUrl();
     },
-    /** 切剖切角（0–350），只改绘制与筛选；测试与截图用。 */
+    /** 切 C 的剖切角（0–350），只改绘制与筛选；测试与截图用。 */
     setCut(value) {
       state.cut = Math.max(
-        S.SECTION.cutMinDeg,
-        Math.min(S.SECTION.cutMaxDeg, Number(value) || 0)
+        S.STACK.cutMinDeg,
+        Math.min(S.STACK.cutMaxDeg, Number(value) || 0)
       );
       updateButtons();
-      if (controller && state.view === "a") controller.setSectionCut(state.cut);
+      if (controller && state.view === "c") controller.setStackCut(state.cut);
+      writeUrl();
+    },
+    /** C 的分组显隐开关（排查"第几层"用）。 */
+    setStackDebug(flags) {
+      if (controller && typeof controller.setStackDebug === "function") {
+        controller.setStackDebug(flags);
+      }
+    },
+    /** 切 B 的半球开口（0–350，默认 180）；测试与截图用。 */
+    setBCut(value) {
+      state.bCut = Math.max(
+        S.B_VIEW.cutMinDeg,
+        Math.min(S.B_VIEW.cutMaxDeg, Number(value) || 0)
+      );
+      updateButtons();
+      if (bCutReadEl) bCutReadEl.textContent = `${state.bCut}°`;
+    if (bNoteEl) {
+      bNoteEl.textContent =
+        state.bCut > 0
+          ? "中心暗盘 = 地球切面（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗"
+          : "完整地球（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗";
+    }
+      if (controller && state.view === "b") controller.setBCut(state.bCut);
       writeUrl();
     },
     /** 某个 NORAD 在 C 缓存里的三维坐标，与 02 页同函数比对用。 */

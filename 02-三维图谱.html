@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c15">
-  <title>碎片轨道图谱 · 轨道观测台</title>
+  <title>此刻它们都在哪里 · 轨道观测台</title>
   <link rel="stylesheet" href="src/orbit3d.css">
   <link rel="stylesheet" href="src/project.css">
   <script defer src="data/ORBIT3D.js"></script>
@@ -12,6 +12,7 @@
   <script defer src="data/ORBIT_BIRTH_YEARS.js"></script>
   <script defer src="data/ORBIT_EARTH.js"></script>
   <script defer src="src/orbit3d.bundle.js"></script>
+  <script defer src="src/orbit3d-deeplink.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +20,7 @@
       <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
       <nav aria-label="页面导航">
         <a href="index.html">作业首页</a>
+        <a href="04-竖向剖面.html">竖向剖面</a>
         <a href="01-年度演变.html">年度演变</a>
         <span class="nav-current" aria-current="page">三维图谱</span>
         <a href="03-避碰演示.html">避碰演示</a>
@@ -29,9 +31,9 @@
   <main class="shell">
     <section class="intro" aria-labelledby="page-title">
       <div>
-        <p class="eyebrow">地球轨道 <span> / </span> 碎裂事件观测</p>
-        <h1 id="page-title">碎片轨道图谱</h1>
-        <p class="intro-copy">在同一时刻观察碎片、火箭体和在轨载荷。 <a class="inline-link" href="01-年度演变.html">查看 1957—2026 年的演变 ↗</a></p>
+        <p class="eyebrow">03 <span> / </span> 现状 · 同一时刻</p>
+        <h1 id="page-title">此刻它们都在哪里</h1>
+        <p class="intro-copy">同一时刻的 7,127 个传播点：碎片、火箭体、载荷，都在轨道上。</p>
       </div>
       <div class="overview">
         <div><span>场景碎片</span><strong id="overview-debris">—</strong></div>
@@ -138,6 +140,7 @@
       <span>轨道 CelesTrak <i>·</i> 地表 NASA Blue Marble</span>
     </footer>
     <noscript><p>启用 JavaScript 后即可查看三维轨道。</p></noscript>
+    <p class="chapter-turn">同一层里，两个物体总会有靠得很近的时候。</p>
     <nav class="chapter-nav" aria-label="章节顺序">
       <a href="01-年度演变.html">← 年度演变</a>
       <a href="03-避碰演示.html">避碰演示 →</a>

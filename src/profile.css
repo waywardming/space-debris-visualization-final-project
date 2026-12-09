@@ -270,7 +270,7 @@
 
 .p3d-a-ring-label {
   position: absolute; margin: 0;
-  width: 124px; box-sizing: border-box;
+  width: 142px; box-sizing: border-box;
   padding: 1px 5px; border-radius: 4px; white-space: nowrap;
   background: #0b1424e6; border: 1px solid #202d40;
   font-size: 8.5px; line-height: 1.45; color: var(--soft);
@@ -325,22 +325,17 @@
   content: attr(data-ring) " "; color: #7fb3c0;
 }
 
-/* ---------- C 点云：2D 纵向剖面 ---------- */
+/* ---------- C 水平堆叠：WebGL 独占画布 ---------- */
 .profile-stage.is-c .p3d-inset-card { display: none; }
-/* C 改用 2D canvas：隐藏 WebGL 画布与 B 的标签卡，stage 全部让给剖面 */
 .profile-stage.is-c .p3d-labels { display: none; }
-.profile-stage.is-c .p3d-webgl { visibility: hidden; }
 .profile-stage.is-c .p3d-a-labels { display: none; }
 
-.p3d-c-canvas {
-  position: absolute; inset: 0; z-index: 1;
-  display: block; width: 100%; height: 100%;
-}
-.p3d-c-canvas[hidden] { display: none; }
+/* 旧 2D C 画布已弃用；保留元素但永不显示 */
+.p3d-c-canvas { display: none !important; }
 
 .p3d-c-hud {
   background: #0b1424cc; border: 1px solid #202d40; border-radius: 8px;
-  padding: 6px 8px; max-width: min(360px, calc(100% - 16px));
+  padding: 6px 8px; max-width: min(380px, calc(100% - 16px));
 }
 .p3d-c-legend {
   display: flex; flex-wrap: wrap; gap: 2px 9px; margin: 2px 0 0;
@@ -349,6 +344,14 @@
 .p3d-c-key { display: inline-flex; align-items: center; gap: 3px; }
 .p3d-c-key i { display: block; width: 7px; height: 7px; border-radius: 50%; }
 .p3d-c-key em { font-style: normal; color: #5d7489; }
+
+/* B：只保留地球 + 边界线 + 点；右侧层标签在选中时只亮那一行 */
+.profile-stage.is-b .p3d-inset-card { display: none; }
+.p3d-labels.has-selection .p3d-row:not([data-selected="true"]) { opacity: .32; }
+.p3d-labels.has-selection .p3d-row[data-selected="true"] {
+  background: #152335; border-color: #2e4056;
+}
+.p3d-labels.has-selection .p3d-row[data-selected="true"] .p3d-count { color: var(--cyan); }
 
 .panel-head .p3d-c-tiers {
   display: flex; gap: 2px; padding: 2px;
@@ -366,7 +369,7 @@
   .p3d-a-top-label { width: auto; }
 }
 @media (max-width: 600px) {
-  .p3d-a-ring-label { font-size: 7.5px; padding: 0 3px; width: 124px; }
+  .p3d-a-ring-label { font-size: 7.5px; padding: 0 3px; width: 132px; }
   .p3d-a-top-label { font-size: 8px; padding: 0 3px; }
   .panel-head .p3d-cut { order: 4; }
   .panel-head .p3d-c-tiers { order: 5; margin-left: 0; }

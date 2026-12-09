@@ -46,9 +46,66 @@
 .mission-steps a { color: var(--cyan); font-size: 11px; }
 .demo-note { color: var(--muted); font-size: 11px; line-height: 1.65; margin: 11px 0 18px; }
 
+/* 真实算例：5 个交会事件 */
+main.conjunction > .scenario-controls { display: block; }
+main.conjunction > .scenario-controls .case-picker { width: 100%; }
+#conjunction-events { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 7px; }
+#conjunction-events .event { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-items: start; min-height: 0; padding: 8px 9px; border: 1px solid #2c3c53; border-radius: 7px; background: #101a2a; text-align: left; min-width: 0; }
+#conjunction-events .event:hover { border-color: #476d77; background: #152335; }
+#conjunction-events .event[aria-pressed=true] { border-color: #63b7c0; background: #19333d; }
+#conjunction-events .event-name { color: var(--text); font-size: 11.5px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#conjunction-events .event-norad,
+#conjunction-events .event-tca,
+#conjunction-events .event-source { color: var(--muted); font-size: 9.5px; line-height: 1.35; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#conjunction-events .event-source { font-family: inherit; color: var(--soft); }
+#conjunction-events .event-miss { color: #ffd24a; font-size: 17px; line-height: 1.2; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#conjunction-events .event[aria-pressed=true] .event-miss { color: #ffe6a8; }
+
+#tn-plane { display: block; width: 100%; height: 360px; margin-top: 8px; background: radial-gradient(ellipse at center, #132437, #0a1220 72%); border: 1px solid #1c2b40; border-radius: 8px; }
+#model-plane { display: block; width: 100%; height: 318px; margin-top: 8px; background: radial-gradient(ellipse at center, #132437, #0a1220 72%); border: 1px solid #1c2b40; border-radius: 8px; }
+#model-distance-chart { display: block; width: 100%; height: 196px; }
+.plane-caption { color: var(--muted); font-size: 10.5px; line-height: 1.5; margin: 8px 0 0; }
+#shift-explain { color: var(--muted); font-size: 10.5px; margin: 5px 0 0; font-family: var(--mono); }
+#clear-shift { margin-top: 4px; font-size: 10.5px; color: var(--cyan); }
+#clear-shift:disabled { color: #566a82; cursor: default; }
+#sensitivity-note { margin: 10px 0 2px; }
+#distance-chart { height: 200px; }
+
+#case-detail { margin-top: 12px; padding: 16px; }
+#case-detail h2 { margin: 0; }
+#case-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; margin: 13px 0 0; }
+#case-metrics div { min-width: 0; border-left: 1px solid var(--line); padding-left: 10px; }
+#case-metrics dt { color: var(--muted); font-size: 10.5px; margin-bottom: 3px; }
+#case-metrics dd { margin: 0; color: var(--text); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+#case-detail a { color: var(--cyan); font-size: 12px; }
+#case-epoch { color: var(--muted); font-size: 11px; line-height: 1.6; margin: 10px 0 0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#pair-note { color: #ffd24a; font-size: 12px; line-height: 1.6; margin: 13px 0 0; }
+#pair-note[hidden] { display: none; }
+#case-precision { color: var(--soft); font-size: 12px; line-height: 1.7; margin: 10px 0 0; padding: 9px 11px; border-left: 2px solid #3b4e61; background: #111b29; }
+#case-scale { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 8px 0 0; }
+
+#conclusion-panel { margin-top: 12px; padding: 16px; border-left: 2px solid var(--cyan); }
+#conclusion-panel h2 { margin: 0 0 7px; font-size: 15px; color: var(--text); }
+#conclusion-line { margin: 0; color: var(--text); font-size: clamp(16px, 1.7vw, 20px); line-height: 1.55; font-weight: 600; }
+#conclusion-meta { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+#magnitude-note { margin: 9px 0 0; color: var(--soft); font-size: 11.5px; line-height: 1.7; }
+#magnitude-note:empty { display: none; }
+
+#teaching-model { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
+#teaching-model .demo-head { margin-bottom: 10px; }
+#teaching-model .scenario-controls { margin-bottom: 12px; }
+#model-baseline { color: #ffd24a; border-left: 2px solid #6b5a2e; background: #1d1a12; padding: 8px 10px; margin: 8px 0 12px; }
+
+@media (max-width: 1100px) {
+  #conjunction-events { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 900px) {
   .encounter-grid { grid-template-columns: minmax(0, 1fr); }
   #encounter-plane { height: 294px; }
+  #tn-plane { height: 320px; }
+  #conjunction-events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #case-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mission-steps p { min-height: 4.8em; }
 }
 
@@ -60,6 +117,34 @@
   .encounter-grid > section { padding: 11px; }
   .orbit-plane .demo-head { display: grid; gap: 7px; }
   #encounter-plane { height: 245px; }
+  #tn-plane { height: 280px; }
+  #model-plane { height: 245px; }
+  #conjunction-events { grid-template-columns: minmax(0, 1fr); }
+  #case-metrics { grid-template-columns: minmax(0, 1fr); }
   .mission-steps { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .mission-steps p { min-height: 0; }
 }
+
+/* 真实世界里的避碰事件（一手来源） */
+#real-events { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
+#real-events .mission-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#real-events article { display: flex; flex-direction: column; padding: 13px 14px; }
+#real-events time { color: var(--cyan); font-family: var(--mono); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+#real-events h3 { line-height: 1.45; }
+#real-events article > p { margin: 5px 0 7px; min-height: 0; }
+#real-events article > a { align-self: flex-start; margin-top: auto; padding-top: 2px; }
+#real-events-conclusion { margin: 12px 0 0; padding: 13px 16px; background: #0d1522; border: 1px solid var(--line); border-left: 2px solid var(--cyan); border-radius: 11px; color: var(--text); font-size: clamp(15px, 1.6vw, 19px); font-weight: 600; line-height: 1.6; }
+#real-events-sources { margin: 11px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 10.5px; line-height: 1.75; }
+#real-events-sources li { position: relative; padding-left: 11px; }
+#real-events-sources li::before { content: "·"; position: absolute; left: 0; color: #566a82; }
+#real-events-sources a { color: var(--cyan); }
+#real-events-sources a:hover { text-decoration: underline; }
+
+@media (max-width: 1100px) {
+  #real-events .mission-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 610px) {
+  #real-events .mission-steps { grid-template-columns: minmax(0, 1fr); }
+}
+

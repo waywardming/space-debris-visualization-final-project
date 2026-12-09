@@ -140,8 +140,9 @@
     "<b>赤道面上那条扁环是 GEO/MEO 的真实轨道面（倾角 ≈ 0°），不是边界线。</b>" +
     "它们被 14° 仰角压到 0.24 倍，只有几百个点，所以看上去像一条虚线。";
   const C_FOOT =
-    "<b>竖直轴 = 高度，沿用左图三段压缩；地球穹顶在底部，六块板从下往上叠。</b>" +
-    "板厚 = 该层映射后的高度差，六块板同半径（画布宽度的 42%），层间留 3 px 空隙；" +
+    "<b>板厚 = 断轴压缩后的层厚，不是数量；数量看左栏。</b>" +
+    "竖直轴 = 高度，沿用左图三段压缩；地球穹顶在底部，六块板从下往上叠。" +
+    "六块板同半径（画布宽度的 42%），层间留 3 px 空隙；" +
     "每块板上下各有一圈虚线边界。点的 y = 压缩高度，x/z = 水平位置按板半径归一后的投影" +
     "（方位保留真实值，径向按层内水平距离排序归一，避免近圆轨道缩成中心一团）；" +
     "剖切角 0° = 完整一圈、180° = 默认半圆（切面斜 35° 对着视线，左侧露出外壁）、" +
@@ -443,11 +444,12 @@
         "每层按该层物体数等比抽样，固定种子；点数与 C 共用同一份抽样，切档不洗牌";
     }
     if (bLegendEl && state.plan) {
+      // 图例写法：抽样 N / 共 M。紧挨层名不能再出现裸的抽样数（3.1 表 #4）。
       bLegendEl.innerHTML = state.plan.keys
         .map(
           (key, index) =>
             `<span class="p3d-c-key"><i style="background:${S.LAYER_COLORS[key]}"></i>${key}` +
-            `<em>${fmt(state.plan.counts[index])}</em></span>`
+            `<em>抽样 ${fmt(state.plan.counts[index])} / 共 ${fmt(state.plan.layers[index].total)}</em></span>`
         )
         .join("");
     }
@@ -463,7 +465,7 @@
     if (cRender && state.plan && state.profile) {
       cRender.innerHTML =
         `渲染 <b class="mono">${fmt(state.plan.rendered)}</b> / <b class="mono">${fmt(state.profile.inFrame)}</b>` +
-        `（按层等比：<span class="mono">${state.plan.counts.map((value) => fmt(value)).join(" / ")}</span>）`;
+        `（按层抽样：<span class="mono">${state.plan.counts.map((value) => fmt(value)).join(" / ")}</span>）`;
       cRender.title =
         "与 B 共用同一份传播结果与抽样；左栏与右栏仍是全量计数，不受抽样影响";
     }
@@ -473,7 +475,7 @@
         .map(
           (key, index) =>
             `<span class="p3d-c-key"><i style="background:${S.LAYER_COLORS[key]}"></i>${key}` +
-            `<em>${fmt(state.plan.counts[index])}</em></span>`
+            `<em>抽样 ${fmt(state.plan.counts[index])} / 共 ${fmt(state.plan.layers[index].total)}</em></span>`
         )
         .join("");
     }

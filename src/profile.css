@@ -1,5 +1,19 @@
 /* 04 竖向剖面：只补充 orbit3d.css 没有的部分，配色沿用 :root 变量。 */
 
+/* 第 1 章首屏：开场压成一行引子后，再把上下留白收紧，让主图进入 1440×900 首屏。
+   只作用于本页（profile.css 只被 04 引用）。 */
+.opening { padding: 11px 0 10px; }
+.intro { padding: 10px 0 10px; }
+.intro h1 { font-size: clamp(30px, 3vw, 42px); }
+.intro-copy + .intro-copy { margin-top: 3px; }
+
+/* 桌面端让 stage 贴合视口：整张剖面（含 0 km 基线与 450–500 km 主峰）
+   在 1440×900 内完整可见，而不是被 grid 行高（左栏很长的层说明）拉长。
+   窄屏（≤900）仍走原来的纵向排布，不加 100vh 约束。 */
+@media (min-width: 901px) {
+  .profile-stage { height: calc(100vh - 300px); min-height: 540px; }
+}
+
 .profile-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr) 275px; gap: 10px; }
 
 /* 左栏：口径与层 */
@@ -72,8 +86,14 @@
 .object-facts dt { color: var(--muted); font-size: 10px; }
 .object-facts dd { margin: 2px 0 0; font: 11px var(--mono); color: var(--text); }
 .object-empty { font-size: 10.5px; color: var(--muted); line-height: 1.6; margin: 8px 0 0; }
+/* 层构成卡：普通段落（文案会随层变化，所以不用 h3 撑大标题） */
+#object-body > p { margin: 7px 0 0; font-size: 10.5px; line-height: 1.65; color: var(--soft); }
+#object-body > p b { color: var(--cyan); font-weight: 650; }
+#object-body > h3 { font-size: 14px; margin: 4px 0 0; overflow-wrap: anywhere; }
 
-.datum-banner { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 7px 9px; border: 1px dashed #3a4d66; border-radius: 7px; font-size: 10px; line-height: 1.55; color: var(--muted); }
+/* 口径说明：容器只有 243 px，不能用 flex 让文字逐个换行；
+   用块级流 + 正常行高，长句在标点处折行，绝不再出现"当前口/径："。 */
+.datum-banner { display: block; margin-top: 10px; padding: 7px 9px; border: 1px dashed #3a4d66; border-radius: 7px; font-size: 10px; line-height: 1.7; color: var(--muted); overflow-wrap: break-word; word-break: normal; }
 .datum-banner b { color: var(--cyan); font-weight: 600; }
 
 @media (max-width: 1150px) {

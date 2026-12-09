@@ -35,19 +35,38 @@
 
   const KIND_LABELS = { PAY: "载荷", DEB: "碎片", RB: "火箭体" };
 
+  const numberFormat = new Intl.NumberFormat("zh-CN");
+  const fmt = (value) => numberFormat.format(value);
+
   /**
    * 层表。key 与 BOUNDS 对齐：
    * gap = [0,100)，L1 = [100,400)，…，L6 = [21000,40000)。out = [40000, ∞)。
+   *
+   * claim 不再写死数字：谁住在这层、住了多少个，由 claimFor() 按当前口径现算
+   * （见 buildProfile），切换近地点 / 半长轴时文案里的数字会一起变。
    */
   const LAYERS = [
-    { key: "gap", from: 0, to: 100, label: "100 km 以下", claim: "没有住户，只有穿越者" },
-    { key: "L1", from: 100, to: 400, label: "100–400 km", claim: "星链的出发层" },
-    { key: "L2", from: 400, to: 600, label: "400–600 km", claim: "一家公司的内网" },
-    { key: "L3", from: 600, to: 900, label: "600–900 km", claim: "事故刻出来的疤" },
-    { key: "L4", from: 900, to: 2000, label: "900–2,000 km", claim: "最老的一层" },
-    { key: "L5", from: 2000, to: 21000, label: "2,000–21,000 km", claim: "几乎空的走廊" },
-    { key: "L6", from: 21000, to: 40000, label: "21,000–40,000 km", claim: "最贵的一圈" },
+    { key: "gap", from: 0, to: 100, label: "100 km 以下" },
+    { key: "L1", from: 100, to: 400, label: "100–400 km" },
+    { key: "L2", from: 400, to: 600, label: "400–600 km" },
+    { key: "L3", from: 600, to: 900, label: "600–900 km" },
+    { key: "L4", from: 900, to: 2000, label: "900–2,000 km" },
+    { key: "L5", from: 2000, to: 21000, label: "2,000–21,000 km" },
+    { key: "L6", from: 21000, to: 40000, label: "21,000–40,000 km" },
   ];
+
+  /**
+   * 两个主角的常量（设计 2.2 / 3.1）。
+   * 天宫 382–393 km 来自 data/raw/station.csv（近地点 382.0 / 远地点 392.9）；
+   * 北斗 MEO 28 颗的中点约 21,528 km，来自 data/raw/gp-active.csv；
+   * active 北斗 39 颗（28 MEO + 5 IGSO + 6 GEO）同为 gp-active.csv 的子集。
+   * 这里只放数字，不做传播——剖面页不引用 satellite.js。
+   */
+  const ACTORS = {
+    station: { label: "天宫", peri: 382, apo: 393 },
+    beidouActive: 39,
+    beidouMeoKm: 21528,
+  };
 
   const OUT_OF_FRAME = { key: "out", from: 40000, to: Infinity, label: "40,000 km 以上" };
 
@@ -108,6 +127,8 @@
     );
     let outOfFrame = 0;
     let missing = 0;
+    // Starlink 是 L2 的住户，按当前口径/筛选现算，不写死 9,900。
+    const starlink = new Map(LAYERS.map((layer) => [layer.key, 0]));
 
     for (const entry of entries) {
       const height = heightOf(entry.row, key);
@@ -123,9 +144,23 @@
       const bucket = byLayer.get(layerKey);
       bucket.total += 1;
       bucket[entry.kind] += 1;
+      if (String(entry.row[1]).startsWith("STARLINK")) {
+        starlink.set(layerKey, starlink.get(layerKey) + 1);
+      }
     }
 
-    const layers = LAYERS.map((layer) => ({ ...layer, ...byLayer.get(layer.key) }));
+    const layers = LAYERS.map((layer) => {
+      const bucket = byLayer.get(layer.key);
+      return { ...layer, ...bucket, starlink: starlink.get(layer.key) || 0 };
+    });
+
+    // claim 依赖相邻层的数（L1 要引用 L2 的碎片数），所以等六层都算完再填。
+    const byKey = new Map(layers.map((layer) => [layer.key, layer]));
+    for (const layer of layers) {
+      layer.claim = claimFor(layer, { L2: byKey.get("L2") });
+      layer.claimLong = claimLongFor(layer, { L2: byKey.get("L2") });
+    }
+
     return {
       datum: key,
       total: entries.length,
@@ -135,6 +170,61 @@
       layers,
     };
   }
+
+  /**
+   * 层列表的一句话：谁住在这层。总数由同一行的 .layer-count 给出，
+   * 这里不再重复（否则一行里出现两个相同数字）；
+   * 层内构成、相邻层对比都按当前口径现算，近地点 + 三类全开时等于设计 3.1 表。
+   */
+  function claimFor(layer, ctx) {
+    if (layer.key === "gap") return "没有住户，只有穿越者";
+    if (layer.key === "L1") {
+      // N12：碎片 240 对比紧邻上一层 1,255，为第 4 章"天宫贴着最挤的一层"铺垫
+      return `${fmt(layer.total)} 个物体（碎片 ${fmt(layer.DEB)}）· 天宫 ${ACTORS.station.peri}–${ACTORS.station.apo} km · 紧邻上一层碎片 ${fmt(ctx.L2 ? ctx.L2.DEB : 0)}`;
+    }
+    if (layer.key === "L2") {
+      return `${fmt(layer.total)} 个物体 · 其中 Starlink ${fmt(layer.starlink)} · 最挤的一层`;
+    }
+    if (layer.key === "L3") return `${fmt(layer.total)} 个物体 · 碎片 ${fmt(layer.DEB)} · 事故刻出来的疤`;
+    if (layer.key === "L4") return `${fmt(layer.total)} 个物体 · 碎片 ${fmt(layer.DEB)} · 最老的一层`;
+    if (layer.key === "L5") return `${fmt(layer.total)} 个物体 · 几乎空的走廊`;
+    if (layer.key === "L6") return `${fmt(layer.total)} 个物体 · 北斗 ${ACTORS.beidouActive} 颗 active 全部在这一层`;
+    return "";
+  }
+
+  /** 右栏详情用的一整句话，比层列表多给一两个从句。 */
+  function claimLongFor(layer, ctx) {
+    if (layer.key === "gap") {
+      return "这一层没有任何在轨编目物体：不是物理真空，而是这里的物体再入周期短于编目更新周期。";
+    }
+    if (layer.key === "L1") {
+      const next = ctx.L2 ? ctx.L2.DEB : 0;
+      return `这一层 ${fmt(layer.total)} 个物体；这一层碎片只有 ${fmt(layer.DEB)} 个，` +
+        `紧邻的上一层有 ${fmt(next)} 个；` +
+        `天宫（中国空间站）在 ${ACTORS.station.peri}–${ACTORS.station.apo} km，贴着这一层的上沿。`;
+    }
+    if (layer.key === "L2") {
+      return `这一层 ${fmt(layer.total)} 个物体，其中 Starlink ${fmt(layer.starlink)} 个、` +
+        `碎片 ${fmt(layer.DEB)} 个、火箭体 ${fmt(layer.RB)} 个，是全图最挤的一层。`;
+    }
+    if (layer.key === "L3") {
+      return `${fmt(layer.total)} 个物体里有 ${fmt(layer.DEB)} 块碎片：主要来自几次碎裂事件，` +
+        "所以这一层看起来像被事故刻出来的疤。";
+    }
+    if (layer.key === "L4") {
+      return `${fmt(layer.total)} 个物体，碎片 ${fmt(layer.DEB)} 个。这是最早被使用的层，` +
+        "1957 年以来的早期物体大多停在这里。";
+    }
+    if (layer.key === "L5") {
+      return `2,000–21,000 km 只有 ${fmt(layer.total)} 个物体：绝大多数轨道都不经过这段走廊。`;
+    }
+    if (layer.key === "L6") {
+      return `${fmt(layer.total)} 个物体，其中载荷 ${fmt(layer.PAY)} 个、碎片 ${fmt(layer.DEB)} 个；` +
+        `北斗 ${ACTORS.beidouActive} 颗 active（MEO 约 ${fmt(ACTORS.beidouMeoKm)} km）全部在这一层。`;
+    }
+    return `${fmt(layer.total)} 个物体。`;
+  }
+
 
   /**
    * 为一个高度区间分箱，供柱形使用。
@@ -229,6 +319,7 @@
     LAYERS,
     OUT_OF_FRAME,
     KIND_LABELS,
+    ACTORS,
     PERI,
     APO,
     INCLINATION,
@@ -237,6 +328,8 @@
     layerOf,
     collect,
     buildProfile,
+    claimFor,
+    claimLongFor,
     binRange,
     buildPhaseGrid,
     datumDisagreement,

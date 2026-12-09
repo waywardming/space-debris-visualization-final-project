@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c15">
   <title>地球轨道上的 28,055 个物体 · 可视化大作业</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="src/orbit3d.css">
   <link rel="stylesheet" href="src/project.css">
 </head>
@@ -18,39 +19,72 @@
         <a href="01-年度演变.html">年度演变</a>
         <a href="02-三维图谱.html">三维图谱</a>
         <a href="03-避碰演示.html">避碰演示</a>
+        <a href="05-未来模拟.html">未来模拟</a>
       </nav>
       <a class="quiet" href="#datasets">数据来源 ↓</a>
     </div>
   </header>
   <main class="shell project">
     <section class="project-intro" aria-labelledby="project-title">
-      <p class="eyebrow">可视化技术课程大作业 · 四页连读</p>
+      <p class="eyebrow">可视化技术课程大作业 · 五章连读</p>
       <h1 id="project-title">地球轨道上的 28,055 个物体</h1>
-      <p>从一次抬头开始，按高度、年份、位置看下去，收在一个距离上。</p>
+      <p>这些物体会不会撞到我们在用的东西？从高度、年份、位置一直问到距离，最后交给推演。</p>
     </section>
     <ol class="project-chapters" aria-label="展示顺序">
       <li>
         <a class="chapter-card" href="04-竖向剖面.html">
-          <img src="预览/04-竖向剖面.png" alt="高度剖面柱状图与高度倾角相图的预览" width="1440" height="1050">
-          <div><span class="chapter-number mono">01</span><h2>天空里都有什么</h2><p>按高度剖开 28,055 个物体，切换两种高度口径。</p><span class="chapter-open">打开竖向剖面 ↗</span></div>
+          <img src="预览/04-竖向剖面.png" alt="按高度分层的柱形与高度倾角相图" width="1440" height="1050">
+          <div>
+            <span class="chapter-number mono">01</span>
+            <h2>按高度切开</h2>
+            <p>天空里有什么：100–400 km 有天宫，400–600 km 是最挤的一层，21,000 km 以上是北斗。</p>
+            <span class="chapter-open">打开竖向剖面 ↗</span>
+          </div>
         </a>
       </li>
       <li>
         <a class="chapter-card" href="01-年度演变.html">
-          <img src="预览/01-年度演变.png" alt="逐年在轨碎片柱状图的预览" width="1440" height="1050">
-          <div><span class="chapter-number mono">02</span><h2>它们是怎么堆起来的</h2><p>播放 1957—2026，对照碎片与载荷两条线。</p><span class="chapter-open">打开年度演变 ↗</span></div>
+          <img src="预览/01-年度演变.png" alt="逐年在轨碎片柱状图与载荷曲线" width="1440" height="1050">
+          <div>
+            <span class="chapter-number mono">02</span>
+            <h2>六十九年堆到 GCAT 在轨 33,969 个，其中 28,055 个有可用根数</h2>
+            <p>碎裂事件解释碎片线，星座部署解释载荷线。</p>
+            <span class="chapter-open">打开年度演变 ↗</span>
+          </div>
         </a>
       </li>
       <li>
         <a class="chapter-card" href="02-三维图谱.html">
-          <img src="预览/02-三维图谱.png" alt="地球和周围不同颜色的碎片轨道点" width="1440" height="1050">
-          <div><span class="chapter-number mono">03</span><h2>此刻它们都在哪里</h2><p>旋转地球，在 7,127 个传播点里核对一次事件。</p><span class="chapter-open">打开三维图谱 ↗</span></div>
+          <img src="预览/02-三维图谱.png" alt="地球与周围不同颜色的碎片轨道点" width="1440" height="1139">
+          <div>
+            <span class="chapter-number mono">03</span>
+            <h2>同一时刻 8,169 个位置（其中低于 2,000 km 的碎片 7,128 个）</h2>
+            <p>默认把天宫与北斗两簇标出来，再按事件和图层追问。</p>
+            <span class="chapter-open">打开三维图谱 ↗</span>
+          </div>
         </a>
       </li>
       <li>
         <a class="chapter-card" href="03-避碰演示.html">
-          <img src="预览/03-避碰演示.png" alt="交会轨迹与调整前后的距离曲线" width="1440" height="1050">
-          <div><span class="chapter-number mono">04</span><h2>下一次会靠多近</h2><p>两个虚拟物体，调整通过时刻，看最近距离怎么变。</p><span class="chapter-open">打开避碰演示 ↗</span></div>
+          <img src="预览/03-避碰演示.png" alt="交会轨迹投影与调整前后的距离曲线" width="1440" height="1050">
+          <div>
+            <span class="chapter-number mono">04</span>
+            <h2>编目内最近约 17 km</h2>
+            <p>靠多近：天宫 × 风云一号 C 碎片，72 小时窗口里没有一次进到 5 km 以内。</p>
+            <span class="chapter-open">打开避碰演示 ↗</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="chapter-card" href="05-未来模拟.html">
+          <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 860 400'%3E%3Crect width='860' height='400' fill='%23080f1c'/%3E%3Cg stroke='%23202d40' stroke-width='1'%3E%3Cpath d='M70 340 H820 M70 250 H820 M70 160 H820 M70 70 H820'/%3E%3Cpath d='M70 340 V40'/%3E%3C/g%3E%3Cpath d='M300 40 V340' stroke='%235d7489' stroke-width='1' stroke-dasharray='4 5'/%3E%3Ctext x='312' y='60' fill='%235d7489' font-size='15' font-family='sans-serif'%3E2026%3C/text%3E%3Cpath d='M70 330 C140 326 190 318 236 306 C262 299 282 292 300 286' fill='none' stroke='%238fe8e0' stroke-width='3'/%3E%3Cpath d='M300 286 C420 260 560 226 700 196 C760 183 800 176 820 172' fill='none' stroke='%238fe8e0' stroke-width='2.5' stroke-dasharray='9 8'/%3E%3Cpath d='M300 286 C420 268 560 244 700 226 C760 219 800 214 820 212' fill='none' stroke='%23b5a5ff' stroke-width='2.5' stroke-dasharray='9 8'/%3E%3Cpath d='M300 286 C420 250 560 196 700 130 C760 104 800 88 820 82' fill='none' stroke='%23ffd24a' stroke-width='2.5' stroke-dasharray='9 8'/%3E%3Ctext x='70' y='382' fill='%2397a8bd' font-size='14' font-family='sans-serif'%3E2015%3C/text%3E%3Ctext x='760' y='382' fill='%2397a8bd' font-size='14' font-family='sans-serif'%3E2056%3C/text%3E%3C/svg%3E" alt="三情景推演曲线示意：2026 年前为观测，之后为推演" width="860" height="400">
+          <div>
+            <span class="chapter-number mono">05</span>
+            <h2>推演：以后会怎样</h2>
+            <p>2015–2056 三情景：不新增碎裂 / 维持现状 / 星座继续扩张。</p>
+            <p><span class="sim-badge">推演 · 非观测</span></p>
+            <span class="chapter-open">打开未来模拟 ↗</span>
+          </div>
         </a>
       </li>
     </ol>
@@ -59,9 +93,11 @@
       <dl>
         <div><dt>竖向剖面</dt><dd>CelesTrak SATCAT 与 GP/OMM 快照（2026-12-05）；近地点分 6 层，另标 100 km 以下空带；可切换半长轴口径。</dd></div>
         <div><dt>年度演变</dt><dd>Jonathan C. McDowell 的 GCAT Current Catalog，按分离与再入年份回算。<a href="data/orbit-history.csv" download>下载逐年统计 ↓</a></dd></div>
-        <div><dt>三维图谱</dt><dd>CelesTrak SATCAT 与 GP/OMM 快照，地球纹理来自 NASA Blue Marble。</dd></div>
-        <div><dt>避碰演示</dt><dd>两条局部匀速轨迹构成的虚拟案例，真实任务流程依据 NASA CARA 文档。</dd></div>
+        <div><dt>三维图谱</dt><dd>CelesTrak SATCAT 与 GP/OMM 快照，地球纹理来自 NASA Blue Marble；中国空间站与北斗来自 <span class="mono">station.csv</span> / <span class="mono">gp-active.csv</span>。</dd></div>
+        <div><dt>避碰演示</dt><dd>真实编目物体的 TLE / SGP4 传播（误差为 km 量级），另保留一段教学虚拟模型讲机动原理。</dd></div>
+        <div><dt>未来模拟</dt><dd>由 GCAT 历史与当前轨道分布外推，结果为推演、不是观测；推演内容一律带虚线角标。</dd></div>
       </dl>
+      <p class="hint">中国空间站与北斗来自 <span class="mono">data/raw/station.csv</span> / <span class="mono">gp-active.csv</span>；模拟结果为推演，不是观测。</p>
       <a class="source-link" href="数据集说明.md">查看文件、数据口径与校验方式 ↗</a>
     </section>
   </main>

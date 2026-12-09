@@ -63,11 +63,21 @@
 #year-events a { color: #a9e6ee; font-size: 11px; }
 #view-survivors { display: inline-block; color: var(--cyan); font-size: 11px; margin-top: 12px; }
 .milestones { margin-top: 12px; padding-block: 16px; }
-#milestone-buttons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+#layer-bridge { margin: 12px 0 4px; padding: 9px 11px; border-left: 2px solid #68a6a7; background: #12242d; color: var(--soft); font-size: 12px; line-height: 1.65; }
+#layer-bridge[hidden] { display: none; }
+#breakup-group, #deploy-group { margin-top: 14px; }
+#breakup-title, #deploy-title { font-size: 13px; color: var(--text); margin: 0 0 4px; font-weight: 660; }
+#breakup-note { color: var(--muted); font-size: 10.5px; line-height: 1.55; margin: 0 0 8px; }
+#breakup-milestones, #deploy-milestones { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+#deploy-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#starlink-milestone { grid-column: 1 / -1; }
 .milestone { border: 1px solid #2c3c53; text-align: left; padding: 8px 9px; border-radius: 7px; background: #101a2a; display: grid; gap: 4px; min-width: 0; }
-.milestone:hover, .milestone[aria-pressed=true] { border-color: #ae885f; background: #2a2324; }
+.milestone:hover, .milestone:has(.milestone-select[aria-pressed=true]) { border-color: #ae885f; background: #2a2324; }
 .milestone b { color: #f5c58d; font-size: 13px; }
 .milestone span { color: var(--soft); font-size: 11px; line-height: 1.35; }
+.milestone-select { appearance: none; border: 0; background: transparent; color: inherit; text-align: left; padding: 0; margin: 0; display: grid; gap: 4px; width: 100%; font: inherit; }
+.milestone-select:focus-visible { outline: 1px solid var(--cyan); outline-offset: 2px; border-radius: 3px; }
+#fy-bridge-link { color: var(--cyan); font-size: 10.5px; line-height: 1.45; }
 .history-foot { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 20px; color: var(--muted); font-size: 11px; padding: 3px 0 14px; }
 .history-foot div { display: flex; gap: 15px; align-items: center; }
 .history-foot a, .history-foot button { color: var(--cyan); }
@@ -77,7 +87,8 @@
   .history-grid { grid-template-columns: minmax(0, 2fr) minmax(215px, 1fr); }
   .history-panel { padding: 15px; }
   .main-chart .panel-header { flex-direction: column; }
-  #milestone-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #breakup-milestones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #deploy-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) {
   .history-intro { flex-direction: column; align-items: start; gap: 12px; padding-block: 18px; }
@@ -88,4 +99,5 @@
   #year-chart { height: 274px; }
   .year-count { font-size: clamp(25px, 8vw, 42px); }
   .milestones { margin-top: 10px; }
+  #breakup-milestones, #deploy-milestones { grid-template-columns: minmax(0, 1fr); }
 }

@@ -167,6 +167,81 @@ dialog h2 { margin: 6px 0 14px; font-size: 24px; }
 .method-list dd { font-size: 13px; line-height: 1.7; color: var(--soft); margin: 5px 0 0; }
 .method-links { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 0; color: var(--cyan); font-size: 12px; }
 
+/* ---- 主角：图标模式（屏幕空间固定像素，不按比例） ---- */
+.actor-layer { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.actor-icon { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; will-change: transform; transition: opacity .25s linear; }
+.actor-icon svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 3px #040810e6); }
+.actor-icon.is-fading { opacity: 0; }
+.actor-icon.is-selected::after { content: ""; position: absolute; inset: -5px; border: 1px solid var(--c); border-radius: 50%; opacity: .6; }
+.actor-icon.is-igso.is-selected::after, .actor-icon.is-geo.is-selected::after { border-radius: 3px; }
+.actor-label { position: absolute; left: 0; top: 0; padding: 1px 6px 2px; font-size: 11px; line-height: 15px; white-space: nowrap; color: var(--text); background: #070c15b8; border: 1px solid var(--line); border-left: 2px solid var(--c); border-radius: 2px; will-change: transform; transition: opacity .25s linear; }
+.actor-label.is-fading { opacity: 0; }
+.actor-edge { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 4px; margin: -11px 0 0 -11px; padding: 2px 8px 2px 3px; font-size: 11px; line-height: 16px; white-space: nowrap; color: var(--c); background: #070c15d1; border: 1px solid var(--line); border-radius: 11px; }
+.actor-edge i { display: grid; width: 14px; height: 14px; transform: rotate(var(--angle, 0rad)); }
+.actor-edge i svg { display: block; width: 14px; height: 14px; }
+.actor-tip { position: absolute; left: 0; top: 0; z-index: 3; padding: 3px 8px; font: 11px/16px var(--mono); white-space: nowrap; color: var(--text); background: #070c15eb; border: 1px solid var(--line); border-radius: 3px; pointer-events: none; }
+
+/* ---- 主角：模型模式（近景，屏幕空间恒定像素） ---- */
+.actor-hud { position: absolute; left: 15px; top: 54px; z-index: 2; max-width: min(318px, calc(100% - 30px)); padding: 7px 10px 8px; background: #070c15db; border: 1px solid var(--line); border-left: 2px solid var(--cyan); border-radius: 3px; }
+.actor-hud p { margin: 0 0 3px; font-size: 11px; line-height: 16px; color: var(--muted); }
+.actor-hud strong { font: 600 12px/18px var(--mono); color: var(--cyan); }
+.actor-hud .text-button { padding-left: 0; }
+#near-toggle { font-size: 11px !important; letter-spacing: 0; white-space: nowrap; }
+#near-toggle[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
+.actor-fallback { position: absolute; left: 15px; right: 15px; top: 54px; z-index: 2; max-width: 420px; padding: 8px 10px; font-size: 12px; line-height: 18px; color: var(--soft); background: #070c15db; border: 1px solid var(--line); border-left: 2px solid var(--cyan); border-radius: 3px; }
+.actor-fallback p { margin: 0; }
+.actor-fallback ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* ---- 主角面板与口径说明 ---- */
+.actor-chip[role=button] { cursor: pointer; }
+.actor-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.actor-actions .text-button { padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: #0a121e; }
+.actor-actions .text-button:hover { border-color: #5f8c9f; }
+.actor-legend { margin: 8px 0 0; font-size: 10.5px; line-height: 18px; color: var(--muted); }
+.actor-key { display: inline-block; width: 9px; height: 9px; margin: 0 5px 0 11px; vertical-align: -1px; border-radius: 50%; background: #ffd24a; }
+.actor-key:first-child { margin-left: 0; }
+.actor-key.is-igso { border-radius: 1px; transform: rotate(45deg) scale(.86); background: #ffe9a6; }
+.actor-key.is-geo { border-radius: 1px; background: #f2a33a; }
+.actor-key.is-station { background: #f4f8ff; box-shadow: 0 0 0 2px #8fe8e08c; }
+.actor-note { margin: 7px 0 0; line-height: 15px; }
+
+/* ---- 第 5 章：三维推演壳层（#sim-3d） ---- */
+.sim-3d-stage { position: relative; isolation: isolate; overflow: hidden; margin-top: 10px; height: clamp(380px, 46vw, 560px); border: 1px solid var(--line); border-radius: 10px; background: radial-gradient(ellipse at 52% 48%, #142439 0, #090f1d 63%, #070c16 100%); }
+.sim-3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.sim-3d-canvas:active { cursor: grabbing; }
+.sim-3d-top { position: absolute; top: 12px; left: 12px; z-index: 2; display: grid; gap: 6px; justify-items: start; max-width: min(360px, calc(100% - 24px)); pointer-events: none; }
+.sim-3d-readout { margin: 0; display: grid; gap: 2px; padding: 6px 9px; font-size: 11px; line-height: 16px; color: var(--muted); background: #070c15d9; border: 1px solid var(--line); border-radius: 4px; }
+.sim-3d-readout strong { color: var(--text); font-size: 15px; line-height: 20px; }
+.sim-3d-readout b { color: var(--text); font-weight: 600; }
+.sim-3d-tools { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; flex-wrap: wrap; justify-content: end; gap: 5px; max-width: calc(100% - 24px); }
+.sim-3d-tools button { border: 1px solid #304258; background: #0d1725ea; color: #cbd8e6; border-radius: 6px; padding: 4px 8px; font-size: 11px; line-height: 16px; }
+.sim-3d-tools button:hover { border-color: #5f8c9f; color: #fff; }
+.sim-3d-tools button[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
+.sim-3d-legend { position: absolute; left: 12px; bottom: 12px; z-index: 2; margin: 0; padding: 7px 9px; list-style: none; display: grid; gap: 3px; font-size: 11px; background: #070c15d9; border: 1px solid var(--line); border-radius: 4px; }
+.sim-3d-legend li { display: grid; grid-template-columns: 9px 20px 92px 46px 42px 74px; align-items: center; gap: 6px; color: var(--soft); }
+.sim-3d-legend li.is-hover { background: #152335; }
+.sim-3d-legend i { width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
+.sim-3d-legend small { color: var(--muted); font-size: 10px; }
+.sim-3d-legend b { text-align: right; color: var(--text); font-weight: 600; }
+.sim-3d-legend em { text-align: right; font-style: normal; color: var(--muted); }
+.sim-3d-legend li.is-up em { color: #f7c473; }
+.sim-3d-legend li.is-down em { color: var(--cyan); }
+.sim-3d-legend li.is-dim { opacity: .5; }
+.sim-3d-legend .sim-3d-legend-note { display: block; max-width: 300px; color: var(--muted); font-size: 10px; line-height: 15px; }
+.sim-3d-bar { position: relative; height: 5px; border-radius: 3px; background: #18263a; overflow: hidden; }
+.sim-3d-bar span[data-role=fill] { display: block; height: 100%; background: var(--c); opacity: .85; }
+.sim-3d-bar-base { position: absolute; left: 35.71%; top: 0; bottom: 0; width: 1px; background: #eaf1f8; opacity: .6; }
+.sim-3d-hint { position: absolute; right: 12px; bottom: 10px; z-index: 2; margin: 0; max-width: min(430px, calc(100% - 24px)); font-size: 10.5px; line-height: 15px; color: var(--muted); text-align: right; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.sim-3d-tip { position: absolute; left: 0; top: 0; z-index: 3; padding: 3px 8px; font: 11px/16px var(--mono); white-space: nowrap; color: var(--text); background: #070c15eb; border: 1px solid var(--line); border-radius: 3px; pointer-events: none; }
+.sim-3d-status { position: absolute; left: 50%; top: 50%; z-index: 2; margin: 0; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); text-align: center; }
+
+@media (max-width: 750px) {
+  .sim-3d-legend li { grid-template-columns: 9px 20px 46px 42px; }
+  .sim-3d-legend small, .sim-3d-bar { display: none; }
+  .sim-3d-hint { display: none; }
+  .sim-3d-tools { top: auto; bottom: 12px; right: 12px; max-width: 46%; }
+}
+
 @media (max-width: 1150px) {
   .shell { width: calc(100% - 36px); }
   .observatory { grid-template-columns: 187px minmax(0, 1fr) 225px; }
@@ -186,6 +261,7 @@ dialog h2 { margin: 6px 0 14px; font-size: 24px; }
 
 @media (max-width: 600px) {
   .shell { width: calc(100% - 24px); }
+  .overview { flex-wrap: wrap; row-gap: 6px; }
   .top-row { gap: 12px; min-height: 51px; }
   .top-row nav { display: none; }
   .intro { display: grid; gap: 14px; padding-block: 17px; }

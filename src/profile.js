@@ -36,6 +36,7 @@
   const entries = M.collect(window.ORBIT3D, window.ORBIT_LAYERS);
   const fullProfile = M.buildProfile(entries, "perigee");
   const disagreement = M.datumDisagreement(entries);
+  const ACTORS = M.ACTORS;
 
   const params = new URLSearchParams(location.search);
   const state = {
@@ -43,6 +44,8 @@
     kinds: { PAY: true, DEB: true, RB: true },
     layer: M.LAYERS.some((layer) => layer.key === params.get("layer")) ? params.get("layer") : "L2",
     norad: params.get("norad") ? Number(params.get("norad")) : null,
+    // 深链 ?norad= 进来时先用"物体卡"；用户一旦选层，就切回层构成。
+    focusNorad: params.get("norad") ? Number(params.get("norad")) : null,
   };
 
   /* ---------- 纵轴：三段断轴 ---------- */
@@ -168,7 +171,7 @@
 
     const active = viewEntries();
     const profile = M.buildProfile(active, state.datum);
-    const selected = M.LAYERS.find((layer) => layer.key === state.layer) || M.LAYERS[2];
+    const selected = profile.layers.find((layer) => layer.key === state.layer) || profile.layers[2];
 
     drawSelectedBand(selected);
 
@@ -190,6 +193,7 @@
     drawPhase(active);
     drawAxes(globalMax);
     drawAnnotations();
+    drawActorMarkers();
     drawNoradMarker();
 
     updateSidebar(profile);
@@ -453,6 +457,66 @@
     ctx.lineJoin = "miter";
   }
 
+  /**
+   * 高度轴上的两个常驻主角标记：天宫（382–393 km）与北斗 MEO（约 21,528 km）。
+   * 画在柱形区右端（不碰左侧"断轴"文字、也不碰 0–100 km 的空带标注）：
+   * 实心圆点 + 同色光环 + 常驻文字，和 3.4 的 .actor-chip 是同一套视觉语言。
+   * 只有柱形区的右端是空的（幂律柱从左往右长，35 km 附近柱长不到一半）。
+   */
+  function drawActorMarkers() {
+    const marks = [
+      {
+        key: "station",
+        label: `天宫 ${ACTORS.station.peri}–${ACTORS.station.apo} km`,
+        height: (ACTORS.station.peri + ACTORS.station.apo) / 2,
+        color: "#f4f8ff",
+        halo: "#8fe8e0",
+        offset: 11,
+      },
+      {
+        key: "beidou",
+        label: `北斗 MEO 约 ${count.format(ACTORS.beidouMeoKm)} km`,
+        height: ACTORS.beidouMeoKm,
+        color: "#ffd24a",
+        halo: "#ffd24a",
+        offset: -11,
+      },
+    ];
+    const x = layout.p1x1 - 6;
+    for (const mark of marks) {
+      const y = yOf(mark.height);
+      // 光环：外圈半透明，和"实心 + 光环 + 常驻标签"的主角规范一致
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = mark.halo;
+      ctx.globalAlpha = 0.2;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = mark.color;
+      ctx.fill();
+      ctx.strokeStyle = mark.halo;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      // 文字放在点左侧，右对齐；再上下错开 11 px 并引一条 6 px 细线，
+      // 避免字压在 400 / 21,000 这两条网格线上（"断轴"文字在左栏，不冲突）。
+      const labelY = y + mark.offset;
+      ctx.strokeStyle = mark.halo;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x, y + Math.sign(mark.offset) * 4);
+      ctx.lineTo(x, labelY - Math.sign(mark.offset) * 4);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.font = font(9.5);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      fillLabel(mark.label, x - 8, labelY, mark.color);
+    }
+  }
+
   function drawNoradMarker() {
     if (!state.norad) return;
     const entry = entries.find((item) => item.row[0] === state.norad);
@@ -512,8 +576,8 @@
       `<b>${count.format(disagreement.wide)}</b> 个物体的近地点与远地点相差超过 1,000 km，它们不是点，是一段区间。`;
     byId("datum-banner").innerHTML =
       state.datum === "perigee"
-        ? `当前口径：<b>近地点</b>。每层之和精确等于 28,055。`
-        : `当前口径：<b>半长轴高度</b>。${count.format(profile.outOfFrame)} 个落到 40,000 km 以外，不计入层。`;
+        ? `近地点口径 · 六层之和 = <b>${count.format(profile.inFrame)}</b>`
+        : `半长轴口径 · <b>${count.format(profile.outOfFrame)}</b> 个在 40,000 km 以外，不计入层`;
     for (const button of byId("datum-switch").querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.dataset.datum === state.datum));
     }
@@ -522,9 +586,10 @@
   function updateInspector(profile, layer) {
     byId("detail-name").textContent = layer.label;
     byId("detail-range").textContent = layer.key === "gap" ? "0–100 km" : `${count.format(layer.from)}–${count.format(layer.to)} km`;
-    byId("detail-claim").textContent = layer.claim;
+    byId("detail-claim").textContent = layer.claimLong || layer.claim;
     const bucket = profile.layers.find((item) => item.key === layer.key);
     byId("detail-total").textContent = count.format(bucket.total);
+    updateObjectCard(profile, layer);
 
     const composition = M.layerComposition(viewEntries(), state.datum, layer.key);
     const box = byId("composition");
@@ -552,12 +617,78 @@
       .join("");
   }
 
+  /**
+   * 右栏"物体"卡：不再是死胡同。
+   * 选中某一层（点柱子、点层、点相图格子）后，这里给出这层的构成；
+   * 深链 ?norad= 进来时先显示物体本身，用户再选层就切回层构成。
+   */
+  function updateObjectCard(profile, layer) {
+    const objectLink = byId("object-link");
+    const body = byId("object-body");
+
+    if (state.focusNorad) {
+      const entry = entries.find((item) => item.row[0] === state.focusNorad);
+      if (entry) {
+        const height = M.heightOf(entry.row, state.datum);
+        const kind = M.KIND_LABELS[entry.kind];
+        body.innerHTML = `
+          <span class="object-type" style="font-size:10px;color:var(--cyan)">${kind}${entry.isStation ? " · 参照" : ""}</span>
+          <h3>${entry.row[1]}</h3>
+          <p class="object-id mono">NORAD ${entry.row[0]} · ${entry.row[2]}</p>
+          <dl class="object-facts">
+            <div><dt>近地点 / 远地点</dt><dd>${count.format(entry.row[M.PERI])} / ${count.format(entry.row[M.APO])} km</dd></div>
+            <div><dt>当前口径高度</dt><dd>${count.format(Math.round(height))} km</dd></div>
+            <div><dt>倾角</dt><dd>${entry.row[M.INCLINATION].toFixed(2)}°</dd></div>
+            <div><dt>偏心率</dt><dd>${entry.row[M.ECCENTRICITY].toFixed(4)}</dd></div>
+          </dl>`;
+        objectLink.href = `02-三维图谱.html?norad=${entry.row[0]}&region=all`;
+        return;
+      }
+    }
+
+    const bucket = profile.layers.find((item) => item.key === layer.key) ||
+      { total: 0, PAY: 0, DEB: 0, RB: 0, starlink: 0 };
+    // 国际空间站在剖面里单列（3.1 表的 L2 构成是 载荷 12,128 / ISS 1）；
+    // 关闭"载荷"筛选时它也一起隐藏，不能再计入。
+    const stationCount = state.kinds.PAY
+      ? entries.reduce((sum, entry) => {
+        if (!entry.isStation) return sum;
+        const height = M.heightOf(entry.row, state.datum);
+        return height != null && height >= layer.from && height < layer.to ? sum + 1 : sum;
+      }, 0)
+      : 0;
+    const payload = Math.max(0, bucket.PAY - stationCount);
+
+    const parts = [];
+    if (payload) parts.push(`载荷 ${count.format(payload)}`);
+    if (bucket.DEB) parts.push(`碎片 ${count.format(bucket.DEB)}`);
+    if (bucket.RB) parts.push(`火箭体 ${count.format(bucket.RB)}`);
+    if (stationCount) parts.push(`国际空间站 ${count.format(stationCount)}`);
+    const composition = parts.length ? parts.join(" · ") : "没有在轨编目物体";
+    const starlink = bucket.starlink
+      ? `，其中 Starlink ${count.format(bucket.starlink)}`
+      : "";
+    const actorNote = layer.key === "L1"
+      ? `<p><span class="actor-chip is-station">天宫</span>在 ${ACTORS.station.peri}–${ACTORS.station.apo} km，就贴在这一层的上沿。</p>`
+      : layer.key === "L6"
+        ? `<p><span class="actor-chip is-beidou">北斗</span>${ACTORS.beidouActive} 颗 active 全部在这一层（MEO 约 ${count.format(ACTORS.beidouMeoKm)} km）。</p>`
+        : "";
+
+    body.innerHTML = `
+      <span class="object-type" style="font-size:10px;color:var(--cyan)">${layer.label} · 层构成</span>
+      <p>这一层 <b>${count.format(bucket.total)}</b> 个：${composition}${starlink}。</p>
+      ${actorNote}
+      <p>点柱子、层或相图格子，都会换成那一层的构成。</p>`;
+    objectLink.href = `02-三维图谱.html?region=all&layer=${layer.key}`;
+  }
+
   function updateScaleNote(globalMax) {
     byId("scale-note").innerHTML =
       `横轴 = (数量/${count.format(globalMax)})^(1/3)，刻度不等距；` +
       `变换只作用于标尺，柱长与刻度严格对应；零 bin 只留 1 px 刻度`;
     byId("coverage-note").textContent =
-      `28,055 个物体 = 8 个碎裂事件 4,288 + 扩展编目 23,766 + 国际空间站 1；100 km 以下无在轨编目`;
+      `28,055 个物体 = 8 个碎裂事件 4,288 + 扩展编目 23,766 + 国际空间站 1` +
+      ` · 有可用 GP 根数的子集，SATCAT 全目录 71,523 条 · 100 km 以下无在轨编目`;
   }
 
   /* ---------- 交互 ---------- */
@@ -640,9 +771,12 @@
 
   function selectLayer(key) {
     state.layer = key;
+    state.focusNorad = null;
+    state.norad = null;
     try {
       const url = new URL(location.href);
       url.searchParams.set("layer", key);
+      url.searchParams.delete("norad");
       if (state.datum !== "perigee") url.searchParams.set("datum", state.datum);
       history.replaceState(null, "", url);
     } catch (error) {
@@ -695,26 +829,13 @@
     sizeObserver.observe(canvas);
   }
 
-  // 物体深链
-  const objectLink = byId("object-link");
+  // 物体深链：只负责把选中层定位到物体所在层；物体卡的渲染统一走 updateObjectCard。
   if (state.norad) {
     const entry = entries.find((item) => item.row[0] === state.norad);
     if (entry) {
       const height = M.heightOf(entry.row, state.datum);
       const layerKey = M.layerOf(height);
       if (layerKey && layerKey !== "out") state.layer = layerKey;
-      const kind = M.KIND_LABELS[entry.kind];
-      byId("object-body").innerHTML = `
-        <span class="object-type" style="font-size:10px;color:var(--cyan)">${kind}${entry.isStation ? " · 参照" : ""}</span>
-        <h3>${entry.row[1]}</h3>
-        <p class="object-id mono">NORAD ${entry.row[0]} · ${entry.row[2]}</p>
-        <dl class="object-facts">
-          <div><dt>近地点 / 远地点</dt><dd>${count.format(entry.row[M.PERI])} / ${count.format(entry.row[M.APO])} km</dd></div>
-          <div><dt>当前口径高度</dt><dd>${count.format(Math.round(height))} km</dd></div>
-          <div><dt>倾角</dt><dd>${entry.row[M.INCLINATION].toFixed(2)}°</dd></div>
-          <div><dt>偏心率</dt><dd>${entry.row[M.ECCENTRICITY].toFixed(4)}</dd></div>
-        </dl>`;
-      objectLink.href = `02-三维图谱.html?norad=${entry.row[0]}&region=all`;
     }
   }
 

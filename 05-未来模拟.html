@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070c15">
+  <link rel="icon" href="data:,">
+  <title>推演：以后会怎样 · 轨道观测台</title>
+  <link rel="stylesheet" href="src/orbit3d.css">
+  <link rel="stylesheet" href="src/project.css">
+  <link rel="stylesheet" href="src/sim.css">
+  <script defer src="data/SIM_FUTURE.js"></script>
+  <script defer src="src/sim.js"></script>
+  <script defer src="src/orbit3d-sim.bundle.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell top-row">
+      <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
+      <nav aria-label="页面导航">
+        <a href="index.html">作业首页</a>
+        <a href="04-竖向剖面.html">竖向剖面</a>
+        <a href="01-年度演变.html">年度演变</a>
+        <a href="02-三维图谱.html">三维图谱</a>
+        <a href="03-避碰演示.html">避碰演示</a>
+        <span class="nav-current" aria-current="page">未来模拟</span>
+      </nav>
+      <a class="quiet" href="#sim-conclusion">直接看结论 <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+
+  <main class="shell sim-shell">
+    <div class="chain-bar" aria-label="章节过渡">
+      <span class="chain-prev" title="上一问">编目内最近 17 km，那编目外呢？</span>
+      <span class="chain-now" title="本页回答">推演：以后会怎样</span>
+      <a class="chain-next" href="#sim-conclusion" title="下一问">结论与可操作建议</a>
+    </div>
+
+    <header class="sim-head">
+      <div class="sim-title-row">
+        <h1 id="sim-title">推演：以后会怎样</h1>
+        <span class="sim-badge">推演 · 非观测</span>
+      </div>
+      <p class="sim-lead">2015–2026 是观测，2026 年之后是同一组平均速率在三种情景下的外推。</p>
+    </header>
+
+    <section class="sim-panel sim-chart-panel" aria-labelledby="sim-chart-title">
+      <h2 id="sim-chart-title" class="sim-visually-hidden">三种情景下的曲线</h2>
+      <figure class="sim-figure">
+        <canvas id="sim-chart" tabindex="0" width="1120" height="360"
+          aria-label="2015 到 2056 年的情景曲线。2015 到 2026 为实线观测段，2026 之后为虚线推演段。可拖动或点击选择年份，用左右方向键逐年移动。"></canvas>
+        <p class="sim-chart-fallback" id="sim-chart-fallback" hidden>推演数据没有加载成功，曲线不可用。请确认 data/SIM_FUTURE.js 可访问。</p>
+        <figcaption class="sim-legend">
+          <span class="sim-legend-item"><i class="sim-legend-line"></i>2015–2026 观测段 · 实线</span>
+          <span class="sim-legend-item"><i class="sim-legend-line sim-dash"></i>2027–2056 推演 · 虚线</span>
+          <span class="sim-legend-scenarios" id="sim-legend-scenarios"></span>
+          <span class="sim-legend-note" id="sim-legend-note"></span>
+        </figcaption>
+      </figure>
+
+      <div class="sim-toolbar">
+        <div class="sim-group" id="sim-metric-group" role="group" aria-label="选择指标"></div>
+        <div class="sim-group sim-scenarios" id="sim-scenario-group" role="group" aria-label="选择情景"></div>
+      </div>
+
+      <div class="sim-scrub">
+        <label for="sim-year-range">年份 <output id="sim-year-output" class="mono" for="sim-year-range">2026</output></label>
+        <div class="sim-scrub-track">
+          <input id="sim-year-range" type="range" min="2015" max="2056" step="1" value="2026"
+            aria-label="选择年份，2015 到 2056">
+          <div class="sim-ticks mono"><span>2015</span><span>2026</span><span>2040</span><span>2056</span></div>
+        </div>
+      </div>
+
+      <div class="sim-readout" id="sim-readout"></div>
+
+      <p class="sim-zero-note">
+        <strong>21,000–25,000 km 壳层：编目碎片 0</strong>
+        L6 的 <span class="mono" id="sim-zero-l6">—</span> 枚碎片近地点都在 31,162 km 以上——它们都在 3 万公里以上的轨道，没有一枚落进这一壳层。这条序列只作对照，不进入上面的情景曲线，也不给结论。
+      </p>
+    </section>
+
+    <div id="sim-3d" class="sim-panel sim-3d">
+      <div class="sim-section-head">
+        <h2>三维推演壳层</h2>
+        <span class="sim-badge">推演 · 非观测</span>
+      </div>
+      <p class="sim-3d-facts" id="sim-3d-facts">—</p>
+    </div>
+
+    <section id="sim-conclusion" class="sim-panel sim-conclusion" aria-labelledby="sim-conclusion-title">
+      <div class="sim-section-head">
+        <h2 id="sim-conclusion-title">结论与可操作建议</h2>
+        <span class="sim-badge">推演 · 非观测</span>
+      </div>
+      <p class="sim-conclusion-obs">2026 观测锚点：LEO 碎片 <b class="mono" id="sim-c-obs-leo">—</b> 枚；天宫 72 h 内 <span class="mono">&lt;20 km</span> <b class="mono" id="sim-c-obs-20">—</b> 次、<span class="mono">&lt;50 km</span> <b class="mono" id="sim-c-obs-50">—</b> 次。</p>
+
+      <div class="sim-case-list">
+        <article class="sim-case" style="--c:#8fe8e0">
+          <h3><i aria-hidden="true"></i>不新增碎裂</h3>
+          <p class="sim-case-figure"><strong class="mono" id="sim-c-freeze-leo">—</strong><span>枚 LEO 碎片 · 2056</span></p>
+          <p>若碎裂事件率归零、发射与再入照旧，则 2056 年 LEO 碎片比 2026 年观测少<b id="sim-c-freeze-drop">—</b>；天宫 72 h 内 &lt;20 km 交会 <b class="mono" id="sim-c-freeze-conj">—</b> 次，年化约 <b class="mono" id="sim-c-freeze-annual">—</b> 次。</p>
+        </article>
+        <article class="sim-case" style="--c:#f7c473">
+          <h3><i aria-hidden="true"></i>维持现状</h3>
+          <p class="sim-case-figure"><strong class="mono" id="sim-c-trend-leo">—</strong><span>枚 LEO 碎片 · 2056</span></p>
+          <p>若碎裂与发射维持 2015–2026 的节奏，则 2056 年 LEO 碎片与 2026 年的 <b class="mono" id="sim-c-trend-obs">—</b> 枚基本持平；天宫 72 h 内 &lt;20 km 交会 <b class="mono" id="sim-c-trend-conj">—</b> 次，年化约 <b class="mono" id="sim-c-trend-annual">—</b> 次。</p>
+        </article>
+        <article class="sim-case" style="--c:#b5a5ff">
+          <h3><i aria-hidden="true"></i>星座继续扩张</h3>
+          <p class="sim-case-figure"><strong class="mono" id="sim-c-expand-leo">—</strong><span>枚 LEO 碎片 · 2056</span></p>
+          <p>若发射带来的碎片翻倍、碎裂率不变，则 2056 年只比维持现状多 <b id="sim-c-expand-delta">—</b>；天宫 72 h 内 &lt;20 km 交会 <b class="mono" id="sim-c-expand-conj">—</b> 次，年化约 <b class="mono" id="sim-c-expand-annual">—</b> 次。</p>
+        </article>
+      </div>
+
+      <p class="sim-conclusion-judgment"><strong>可控变量是碎裂事件。</strong>在这一模型下，停止碎裂可让三十年少约三分之二（<span class="mono" id="sim-c-freeze-drop2">—</span>）；发射翻倍只多<span class="mono" id="sim-c-expand-delta2">—</span>（比 2026 年观测多<span class="mono" id="sim-c-expand-vs-obs">—</span>）；发射活动带来的碎片只占年注入<span class="mono" id="sim-c-launch-share">—</span>。</p>
+      <p class="sim-conclusion-shift">同一层（400–600 km）里，维持现状下碎片三十年内只从 <b class="mono" id="sim-c-l2-debris-2026">—</b> 动到 <b class="mono" id="sim-c-l2-debris-2056">—</b>，载荷却从 <b class="mono" id="sim-c-l2-payload-2026">—</b> 涨到 <b class="mono" id="sim-c-l2-payload-2056">—</b>：碎片总量没怎么变，构成变了。</p>
+      <p class="sim-conclusion-note">三个 2056 年读数都是模型中心值，不是区间；再入率换一个统计窗口，维持现状情景会成倍变化。72 h 交会按 ×<span class="mono" id="sim-c-annual-factor">—</span> 线性年化，不是逐窗口统计，泊松相对误差本身就有 ±70%–100%。</p>
+    </section>
+
+    <details class="sim-panel sim-method">
+      <summary><span>方法：这些线是怎么算出来的</span><i aria-hidden="true">+</i></summary>
+      <div class="sim-method-body">
+        <p id="sim-method-text">—</p>
+        <ul class="sim-method-list">
+          <li><strong>质量平衡外推。</strong>每年按「注入（碎裂 + 发射活动）− 再入」递推存量，参数只有发射项、碎裂率、每次碎片数、再入率四个标量；不是逐物体轨道传播。</li>
+          <li><strong>不是经拟合优度检验的统计模型。</strong>一次碎裂就能把年注入抬高好几倍，常数速率模型无法逐年复现历史；本页只用它给量级与方向，不引用任何拟合精度指标。</li>
+          <li><strong>2026 是唯一锚点。</strong>2026 年及以前是观测段，2027 年起是同一组平均速率的外推；观测段的 LEO 总量来自 GCAT 年度存量，分层与 72 h 交会次数按 2026 锚点派生。</li>
+          <li><strong>再入率窗口是最大不确定性来源。</strong>换一个统计窗口，2056 年的读数会成倍变化；所以页面上所有数都带「约」，只当量级读。</li>
+          <li><strong>六层构成固定为 2026 年份额。</strong>高轨两层只随碎裂增加，不受发射翻倍影响；交会次数与 100–400 km 碎片数按线性比例外推，不是碰撞概率模型。</li>
+          <li><strong>载荷与碎片同构，但不算碎片。</strong>载荷按同一套一阶储量模型外推（注入 = 载荷入轨数、衰减 = 载荷再入率 <span class="mono" id="sim-method-payload-decay">—</span>%/年），2026 锚点 <span class="mono" id="sim-method-payload-anchor">—</span> 来自集合 A；载荷不是「碎片」，也不是「垃圾」。</li>
+        </ul>
+        <p class="sim-method-foot">数据文件 <span class="mono" id="sim-method-version">—</span> · 生成于 <span class="mono" id="sim-method-generated">—</span> · 锚点快照 <span class="mono" id="sim-method-snapshot">—</span>。</p>
+      </div>
+    </details>
+
+    <footer class="credits">
+      <span>推演数据 <span class="mono" id="sim-credit-version">—</span> · 生成 <span class="mono" id="sim-credit-generated">—</span> · 锚点快照 <span class="mono" id="sim-credit-snapshot">—</span></span>
+      <span>观测段 GCAT 2015–2026 <i>·</i> 推演段为情景外推，非观测</span>
+    </footer>
+
+    <noscript><p>启用 JavaScript 后即可查看三条情景曲线并选择年份。</p></noscript>
+
+    <p class="chapter-turn">编目里最近的只有 17 km；编目外的，只能推演。</p>
+
+    <nav class="chapter-nav" aria-label="章节顺序">
+      <a href="03-避碰演示.html">← 避碰演示</a>
+      <a href="index.html">作业首页 →</a>
+    </nav>
+  </main>
+</body>
+</html>

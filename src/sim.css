@@ -1,0 +1,190 @@
+/* 第 5 章 · 未来模拟（05-未来模拟.html）
+   只服务本页；类名一律落在 3.4 白名单的 .sim-* 与现有类上。
+   .sim-panel / .sim-badge 的外壳由 src/project.css 提供，这里补版式。 */
+
+.sim-shell { max-width: 1460px; padding: 10px 0 26px; }
+
+/* 标题只占一行，不再占用首屏高度 */
+.sim-head { padding: 4px 0 12px; }
+.sim-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.sim-head h1 { margin: 0; font-size: clamp(24px, 2.7vw, 34px); line-height: 1.15; letter-spacing: -.03em; font-weight: 700; }
+.sim-lead { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+
+.sim-panel { padding: 13px 16px; }
+.sim-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; }
+.sim-section-head h2 { margin: 0; font-size: 17px; font-weight: 680; }
+
+.sim-visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- 主图 ---------- */
+.sim-figure { margin: 0; min-width: 0; }
+#sim-chart {
+  display: block; width: 100%;
+  height: clamp(300px, 38vh, 400px);
+  cursor: crosshair; touch-action: pan-y; border-radius: 6px;
+}
+.sim-chart-fallback { margin: 8px 0; padding: 10px 12px; border: 1px dashed #4b3a3a; border-radius: 8px; color: #ffc9b8; font-size: 12px; line-height: 1.6; }
+
+.sim-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 14px;
+  padding: 7px 2px 0; color: var(--muted); font-size: 10.5px; line-height: 1.5;
+}
+.sim-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.sim-legend-line { width: 16px; height: 0; border-top: 2px solid #97a8bd; }
+.sim-legend-line.sim-dash { border-top-style: dashed; }
+.sim-legend-scenarios { display: inline-flex; flex-wrap: wrap; gap: 3px 12px; }
+.sim-key { display: inline-flex; align-items: center; gap: 5px; color: var(--soft); }
+.sim-key i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.sim-legend-note { color: #8094a9; }
+
+/* ---------- 控件 ---------- */
+.sim-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sim-group { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: #080f1a; border: 1px solid #263448; border-radius: 8px; }
+.sim-group button {
+  background: transparent; border: 1px solid transparent; border-radius: 5px;
+  min-height: 30px; padding: 0 10px; font-size: 11px; color: var(--muted); white-space: nowrap;
+}
+.sim-group button:hover { color: var(--text); }
+.sim-group button[aria-pressed="true"] { background: #183339; color: #a7f4ee; }
+.sim-scenarios button::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 5px; background: var(--c); vertical-align: 1px;
+}
+.sim-scenarios button[aria-pressed="true"] { background: #111e2b; color: var(--c); box-shadow: inset 0 0 0 1px currentColor; }
+
+.sim-scrub { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; margin-top: 10px; }
+.sim-scrub label { display: flex; align-items: baseline; gap: 6px; color: var(--soft); font-size: 11px; white-space: nowrap; }
+.sim-scrub label output { color: var(--cyan); font-size: 13px; }
+.sim-scrub-track { min-width: 0; }
+#sim-year-range { display: block; width: 100%; height: 18px; margin: 0; accent-color: var(--cyan); cursor: pointer; }
+.sim-ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: 9px; }
+
+/* ---------- 选中年份读数 ---------- */
+.sim-readout { display: grid; gap: 7px; margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--line); }
+.sim-readout-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 9px; color: var(--muted); font-size: 11px; }
+.sim-readout-year { color: var(--text); font-size: 16px; font-weight: 600; }
+.sim-readout-tag { padding: 0 7px; border: 1px dashed #3d526b; border-radius: 999px; font-size: 10px; color: var(--soft); }
+.sim-readout-tag.sim-fut { border-color: #8fe8e077; color: var(--cyan); }
+.sim-readout-metric { color: var(--soft); }
+.sim-readout-list { display: flex; flex-wrap: wrap; gap: 5px 20px; margin: 0; padding: 0; list-style: none; }
+.sim-readout-list li { display: flex; align-items: baseline; gap: 6px; color: var(--soft); font-size: 11.5px; }
+.sim-readout-list li.sim-quiet { opacity: .6; }
+.sim-readout-list li i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; align-self: center; }
+.sim-readout-list li b { color: var(--text); font-size: 15px; font-weight: 600; }
+.sim-readout-list li small { color: var(--muted); font-size: 10px; }
+.sim-readout-note { margin: 0; color: #8094a9; font-size: 10.5px; line-height: 1.6; }
+
+/* ---------- 碎片 vs 载荷：400–600 km 层内构成 ---------- */
+.sim-compare-lines {
+  display: grid; gap: 4px; padding: 7px 10px;
+  border: 1px solid #1d3040; border-radius: 6px; background: #0e1928;
+}
+.sim-compare-line {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px;
+  margin: 0; color: var(--soft); font-size: 12px; line-height: 1.6;
+}
+.sim-compare-line + .sim-compare-line { padding-top: 5px; border-top: 1px solid #172433; }
+.sim-compare-where { color: var(--muted); font-size: 11px; }
+.sim-compare-eq { color: var(--soft); }
+.sim-compare-line b { color: var(--text); font-size: 14px; font-weight: 600; }
+.sim-compare-line .sim-c-debris { color: #f7c473; }
+.sim-compare-line .sim-c-payload { color: #8fe8e0; }
+.sim-compare-line .sim-c-total { color: var(--text); }
+.sim-compare-note {
+  margin: 0; padding: 6px 10px; border-left: 2px solid #8fe8e0; border-radius: 0 6px 6px 0;
+  background: #0e1928; color: var(--soft); font-size: 11px; line-height: 1.6;
+}
+
+/* ---------- 北斗零值对照 ---------- */
+.sim-zero-note {
+  margin: 10px 0 0; padding: 8px 11px; border-left: 2px solid #3d526b;
+  background: #0e1928; color: var(--soft); font-size: 11.5px; line-height: 1.65;
+}
+.sim-zero-note strong { display: block; margin-bottom: 2px; color: var(--text); font-weight: 660; }
+
+/* ---------- 三维占位 ---------- */
+.sim-3d { margin-top: 12px; min-height: 132px; }
+.sim-3d-placeholder { margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.sim-3d-facts { margin: 6px 0 0; color: var(--soft); font-size: 11px; line-height: 1.6; }
+
+/* ---------- 结论 ---------- */
+.sim-conclusion { margin-top: 12px; }
+.sim-conclusion-obs {
+  margin: 9px 0 0; padding: 7px 10px; border-left: 2px solid #68a6a7;
+  background: #0e1928; color: var(--soft); font-size: 11.5px; line-height: 1.6;
+}
+.sim-conclusion-obs b { color: var(--text); font-size: 12.5px; }
+.sim-case-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 10px; }
+.sim-case { min-width: 0; padding: 10px 12px 11px; border: 1px solid #2c3c53; border-radius: 8px; background: #0e1928; }
+.sim-case h3 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--soft); font-size: 12.5px; font-weight: 660; }
+.sim-case h3 i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+.sim-case-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 7px; margin: 7px 0 5px; }
+.sim-case-figure strong { color: var(--c); font-size: 26px; font-weight: 600; line-height: 1.05; letter-spacing: -.04em; }
+.sim-case-figure span { color: var(--muted); font-size: 10.5px; }
+.sim-case p:last-child { margin: 0; color: var(--soft); font-size: 11.5px; line-height: 1.7; }
+.sim-case p b { color: var(--text); }
+.sim-conclusion-judgment {
+  margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line);
+  color: var(--soft); font-size: 12.5px; line-height: 1.75;
+}
+.sim-conclusion-judgment strong { color: var(--text); }
+.sim-conclusion-judgment .mono { color: var(--cyan); }
+.sim-conclusion-shift {
+  margin: 9px 0 0; padding: 8px 11px; border-left: 2px solid #8fe8e0; border-radius: 0 6px 6px 0;
+  background: #0e1928; color: var(--soft); font-size: 12px; line-height: 1.7;
+}
+.sim-conclusion-shift .mono { color: var(--cyan); font-size: 12.5px; }
+.sim-conclusion-note { margin: 7px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.65; }
+
+/* ---------- 方法（可展开） ---------- */
+.sim-method { margin-top: 12px; padding: 0; }
+.sim-method summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; list-style: none; cursor: pointer;
+  color: var(--soft); font-size: 12.5px; font-weight: 640;
+}
+.sim-method summary::-webkit-details-marker { display: none; }
+.sim-method summary:hover { color: var(--text); }
+.sim-method summary i { color: var(--cyan); font-style: normal; font-size: 16px; line-height: 1; transition: transform .15s ease; }
+.sim-method[open] summary i { transform: rotate(45deg); }
+.sim-method-body { padding: 0 16px 14px; border-top: 1px solid var(--line); }
+.sim-method-body > p:first-child {
+  margin: 11px 0 0; padding: 9px 11px; border-left: 2px solid #68a6a7;
+  background: #0e1928; color: var(--soft); font-size: 12px; line-height: 1.75;
+}
+.sim-method-list { display: grid; gap: 6px; margin: 10px 0 0; padding-left: 18px; color: var(--soft); font-size: 11.5px; line-height: 1.7; }
+.sim-method-list strong { color: var(--text); }
+.sim-method-foot { margin: 10px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.6; }
+
+/* ---------- 断点 ---------- */
+@media (max-width: 900px) {
+  .sim-case-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sim-case:last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 750px) {
+  .sim-panel { padding: 11px 12px; }
+  .sim-head { padding-bottom: 10px; }
+  .sim-head h1 { font-size: clamp(22px, 5.6vw, 28px); }
+  .sim-lead { font-size: 12px; }
+  #sim-chart { height: clamp(280px, 52vw, 360px); }
+  .sim-case-list { grid-template-columns: minmax(0, 1fr); }
+  .sim-case:last-child { grid-column: auto; }
+}
+
+@media (max-width: 420px) {
+  .sim-group button { padding: 0 8px; font-size: 10.5px; }
+  .sim-scrub { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .sim-readout-list { gap: 4px 14px; }
+  .sim-case-figure strong { font-size: 23px; }
+  .sim-method summary { padding: 11px 12px; }
+  .sim-method-body { padding: 0 12px 12px; }
+}
+
+/* 窄屏过渡条：本页回答排在最前，避免「上一问 / 下一问」夹住回答 */
+@media (max-width: 600px) {
+  .sim-shell .chain-now { order: -1; flex-basis: 100%; }
+}

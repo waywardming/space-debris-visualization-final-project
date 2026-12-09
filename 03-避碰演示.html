@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c15">
-  <title>下一次会靠多近 · 轨道观测台</title>
+  <link rel="icon" href="data:,">
+  <title>最近会靠到多近 · 轨道观测台</title>
   <link rel="stylesheet" href="src/orbit3d.css">
   <link rel="stylesheet" href="src/conjunction.css">
   <link rel="stylesheet" href="src/project.css">
+  <script defer src="data/CONJUNCTIONS.js"></script>
   <script defer src="src/conjunction.js"></script>
 </head>
 <body>
@@ -20,80 +22,108 @@
         <a href="01-年度演变.html">年度演变</a>
         <a href="02-三维图谱.html">三维图谱</a>
         <span class="nav-current" aria-current="page">避碰演示</span>
+        <a href="05-未来模拟.html">未来模拟</a>
       </nav>
       <a class="quiet" href="04-竖向剖面.html">回到竖向剖面 <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <main class="shell conjunction">
+    <div class="chain-bar" aria-label="章节过渡">
+      <span class="chain-prev" title="上一问">靠多近</span>
+      <span class="chain-now" title="本页回答">编目内最近约 17 km</span>
+      <span class="chain-next" title="下一问">编目内最近 17 km，那编目外呢？</span>
+    </div>
+
     <header class="encounter-intro">
       <div>
         <p class="eyebrow">04 <span>/</span> 后果 · 交会与避让</p>
-        <h1>下一次会靠多近</h1>
-        <p class="intro-copy">两个虚拟物体，一条真实的流程：先算最近距离，再算碰撞概率。</p>
+        <h1>最近会靠到多近</h1>
+        <p class="intro-copy">真实算例：天宫 × 风云一号 C 碎片。72 小时内最近约 17 km。</p>
       </div>
-      <span class="scenario-badge"><i></i>教学模型 · 虚拟物体</span>
+      <span class="scenario-badge"><i></i>真实算例 · 编目碎片</span>
     </header>
 
-    <section class="scenario-controls demo-panel" aria-label="交会参数">
+    <section class="scenario-controls demo-panel" aria-label="交会事件列表">
       <div class="case-picker">
-        <span>交会情景</span>
-        <div id="encounter-cases" aria-label="选择情景">
-          <button type="button" data-case="close" aria-pressed="true">近距离交会</button>
-          <button type="button" data-case="staggered" aria-pressed="false">错时通过</button>
-        </div>
+        <span>72 小时内的交会事件 · 按最近距离升序（每枚碎片只取全局最小）</span>
+        <div id="conjunction-events" aria-label="选择交会事件"></div>
       </div>
-      <div class="timing-control">
-        <label for="arrival-shift">航天器通过时刻调整 <output id="shift-readout" class="mono" for="arrival-shift">+1.20 s</output></label>
-        <input id="arrival-shift" type="range" min="-2.5" max="2.5" step="0.05" value="1.2">
-        <div class="control-ticks mono"><span>提前 2.5 s</span><span>0 s</span><span>推迟 2.5 s</span></div>
-      </div>
-      <button id="clear-shift" class="quiet" type="button">恢复原时刻</button>
     </section>
 
     <div class="encounter-grid">
       <section class="demo-panel orbit-plane" aria-labelledby="plane-title">
         <header class="demo-head">
-          <div><h2 id="plane-title">同一时刻的位置</h2><p>投影到局部平面，垂直于画面的间隔固定为 120 m。</p></div>
-          <div class="plane-legend"><span><i></i>航天器</span><span><i></i>碎片</span></div>
-        </header>
-        <canvas id="encounter-plane" width="740" height="326" aria-label="两条相交的投影轨迹和物体在当前演示时刻的位置"></canvas>
-        <div class="scene-time">
-          <button id="play-encounter" type="button" aria-label="播放交会" title="播放交会">▶</button>
           <div>
-            <label for="encounter-time">演示时刻 <output id="time-readout" class="mono" for="encounter-time">0.00 s</output></label>
-            <input id="encounter-time" type="range" min="-5" max="5" step="0.01" value="0">
-            <div class="control-ticks mono"><span>−5 s</span><span>0 s</span><span>+5 s</span></div>
+            <h2 id="plane-title">相对轨迹投影</h2>
+            <p>相对天宫的 T–N 平面：横轴沿迹 T、纵轴法向 N；径向 R 不在此平面内。原点为天宫。</p>
           </div>
-        </div>
+          <div class="plane-legend"><span><i></i>天宫</span><span><i></i>碎片轨迹</span></div>
+        </header>
+        <canvas id="tn-plane" width="740" height="340" aria-label="碎片相对天宫的沿迹-法向轨迹投影图"></canvas>
+        <figcaption class="plane-caption">相对轨迹投影 · 401 个采样点，TCA 前后各 10 秒。</figcaption>
       </section>
 
       <section class="demo-panel encounter-distance" aria-labelledby="distance-title">
         <header class="demo-head">
-          <div><h2 id="distance-title">最近会靠到多近？</h2><p>曲线每一点都比较同一时刻的三维距离。</p></div>
-          <button id="nearest-time" type="button" class="quiet">跳到最近点</button>
+          <div>
+            <h2 id="distance-title">最近会靠到多近？</h2>
+            <p>TCA 前后各 10 秒的 401 个采样点；纵轴为对数刻度。</p>
+          </div>
         </header>
         <div class="metrics-row">
-          <div><span>原方案最近距离</span><strong id="baseline-distance" class="mono">—</strong></div>
-          <div><span>调整后最近距离</span><strong id="updated-distance" class="mono">—</strong></div>
+          <div><span>原方案</span><strong id="baseline-distance" class="mono">—</strong></div>
+          <div><span>调整后</span><strong id="updated-distance" class="mono">—</strong></div>
+        </div>
+        <div class="timing-control">
+          <label for="along-shift">天宫沿迹平移 <output id="shift-readout" class="mono" for="along-shift">0.00 s</output></label>
+          <input id="along-shift" type="range" min="-3" max="3" step="0.05" value="0">
+          <div class="control-ticks mono"><span>−3 s（提前）</span><span>0 s</span><span>+3 s（推迟）</span></div>
+          <p id="shift-explain"></p>
+          <button id="clear-shift" class="quiet" type="button">恢复原时刻</button>
         </div>
         <div class="distance-legend">
-          <span><i></i>原方案</span><span><i></i>调整后</span><span>竖线为演示时刻</span>
+          <span><i></i>原方案</span><span><i></i>调整后</span><span>横轴为 TCA 前后秒数</span>
         </div>
-        <canvas id="distance-chart" width="480" height="196" aria-label="原方案与调整后方案的三维距离随时间变化"></canvas>
-        <div class="distance-footer">
-          <div><span>当前间距</span><strong id="current-distance" class="mono">—</strong></div>
-          <div><span>调整后最近时刻（TCA）</span><strong id="tca-value" class="mono">—</strong></div>
-        </div>
+        <canvas id="distance-chart" width="480" height="215" aria-label="原方案与调整后方案的距离随时间变化，纵轴为对数刻度"></canvas>
+        <p id="sensitivity-note" class="demo-note"></p>
       </section>
     </div>
+
+    <section id="case-detail" class="demo-panel" aria-labelledby="case-detail-title">
+      <header class="demo-head">
+        <div>
+          <h2 id="case-detail-title">这一个交会事件</h2>
+          <p id="case-subtitle">选中事件的最近距离、TCA 与来源。</p>
+        </div>
+      </header>
+      <dl id="case-metrics">
+        <div><dt>碎片</dt><dd id="case-name">—</dd></div>
+        <div><dt>NORAD</dt><dd id="case-norad" class="mono">—</dd></div>
+        <div><dt>最近距离</dt><dd id="case-miss">—</dd></div>
+        <div><dt>TCA（UTC）</dt><dd id="case-tca" class="mono">—</dd></div>
+        <div><dt>相对速度</dt><dd id="case-speed" class="mono">—</dd></div>
+        <div><dt>来源</dt><dd id="case-source">—</dd></div>
+      </dl>
+      <p id="case-epoch"></p>
+      <p id="pair-note"></p>
+      <p id="case-precision"></p>
+      <p id="case-scale"></p>
+    </section>
+
+    <section id="conclusion-panel" class="demo-panel" aria-labelledby="conclusion-title">
+      <h2 id="conclusion-title">72 小时结论</h2>
+      <p id="conclusion-line">编目内 72 小时没有一次进到 5 km 以内；最近的一次约 17 km。</p>
+      <p id="conclusion-meta"></p>
+      <p id="magnitude-note"></p>
+    </section>
 
     <section class="mission" aria-labelledby="mission-title">
       <h2 id="mission-title">真实任务怎样判断是否避让</h2>
       <div class="mission-steps">
         <article class="demo-panel">
           <h3><span></span>筛查近距离交会</h3>
-          <p>用两物体的预测轨迹查找最接近的时刻与距离。</p>
-          <a href="https://www.nasa.gov/cara/step-1-conjunction-event-prediction/" target="_blank" rel="noopener">NASA 交会预测 ↗</a>
+          <p>用两物体的轨道计算查找最接近的时刻与距离。</p>
+          <a href="https://www.nasa.gov/cara/step-1-conjunction-event-prediction/" target="_blank" rel="noopener">NASA 交会筛查 ↗</a>
         </article>
         <article class="demo-panel">
           <h3><span></span>评估碰撞概率</h3>
@@ -106,15 +136,124 @@
           <a href="https://www.nasa.gov/cara/step-3-close-approach-risk-mitigation/" target="_blank" rel="noopener">NASA 避让流程 ↗</a>
         </article>
       </div>
+    </section>
+
+    <section id="real-events" class="mission" aria-labelledby="real-events-title">
+      <header class="demo-head">
+        <div>
+          <h2 id="real-events-title">真实世界里确实在躲</h2>
+          <p>这些是真实发生过的避碰，不是本页算出来的。</p>
+        </div>
+        <span class="scenario-badge"><i></i>一手来源 · 真实事件</span>
+      </header>
+      <div class="mission-steps">
+        <article class="demo-panel">
+          <time datetime="1999">1999 年以来</time>
+          <h3>国际空间站</h3>
+          <p>共约 27 次避碰机动；2020 年 3 次，此前最后一次需要这类机动是 2015 年。</p>
+          <a href="https://oig.nasa.gov/docs/IG-21-011.pdf" target="_blank" rel="noopener">来源 IG-21-011 ↗</a>
+        </article>
+        <article class="demo-panel">
+          <time datetime="2021-07-01">2021 年 7 月 1 日</time>
+          <h3>天宫 × Starlink-1095</h3>
+          <p>中国空间站实施预防性碰撞规避控制。</p>
+          <a href="https://docs.un.org/en/A/AC.105/1262" target="_blank" rel="noopener">来源 A/AC.105/1262 ↗</a>
+        </article>
+        <article class="demo-panel">
+          <time datetime="2021-10-21">2021 年 10 月 21 日</time>
+          <h3>天宫 × Starlink-2305</h3>
+          <p>同日再次实施预防性碰撞规避控制。</p>
+          <a href="https://docs.un.org/en/A/AC.105/1262" target="_blank" rel="noopener">来源 A/AC.105/1262 ↗</a>
+        </article>
+        <article class="demo-panel">
+          <time datetime="2025-04-30">2025 年 4 月 30 日</time>
+          <h3>国际空间站 × 2005 年长征火箭碎片</h3>
+          <p>国际空间站实施机动；NASA 估算若不机动，最近距离约 0.4 英里（约 0.64 km）。</p>
+          <a href="https://www.nasa.gov/blogs/spacestation/2025/04/30/station-maneuvers-to-avoid-orbital-debris/" target="_blank" rel="noopener">来源 NASA 空间站博客 ↗</a>
+        </article>
+      </div>
+      <p id="real-events-conclusion">真到需要机动时，距离是几百米级（国际空间站 2025 年那次约 0.64 km）；这次 17 km 是它的约 26 倍——远远不到需要机动的门槛。</p>
+      <footer>
+        <ol id="real-events-sources">
+          <li><a href="https://docs.un.org/en/A/AC.105/1262" target="_blank" rel="noopener">A/AC.105/1262</a>《2021 年 12 月 3 日中国常驻联合国（维也纳）代表团致秘书长的普通照会》，2021 年 12 月 6 日印发。访问日期 2026-12-09。</li>
+          <li><a href="https://oig.nasa.gov/docs/IG-21-011.pdf" target="_blank" rel="noopener">IG-21-011</a> NASA 监察长办公室《NASA's Efforts to Mitigate the Risks Posed by Orbital Debris》，2021 年 1 月 27 日发布。访问日期 2026-12-09。</li>
+          <li><a href="https://www.nasa.gov/blogs/spacestation/2025/04/30/station-maneuvers-to-avoid-orbital-debris/" target="_blank" rel="noopener">NASA 空间站博客</a>《Station Maneuvers to Avoid Orbital Debris》，2025 年 4 月 30 日发布。访问日期 2026-12-09。</li>
+        </ol>
+      </footer>
+    </section>
+
+    <section id="teaching-model" class="mission" aria-labelledby="teaching-title">
+      <header class="demo-head">
+        <div>
+          <h2 id="teaching-title">机动原理（教学模型）</h2>
+          <p>两个虚拟匀速物体：先算最近距离，再比较调整通过时刻的效果。这一节的数值都是教学值，不是真实交会。</p>
+        </div>
+        <span class="scenario-badge"><i></i>教学模型 · 虚拟物体</span>
+      </header>
+      <p id="model-baseline" class="demo-note"></p>
+
+      <section class="scenario-controls demo-panel" aria-label="虚拟模型参数">
+        <div class="case-picker">
+          <span>交会情景</span>
+          <div id="model-cases" aria-label="选择情景">
+            <button type="button" data-case="close" aria-pressed="true">近距离交会</button>
+            <button type="button" data-case="staggered" aria-pressed="false">错时通过</button>
+          </div>
+        </div>
+        <div class="timing-control">
+          <label for="model-shift">航天器通过时刻调整 <output id="model-shift-readout" class="mono" for="model-shift">+1.20 s</output></label>
+          <input id="model-shift" type="range" min="-2.5" max="2.5" step="0.05" value="1.2">
+          <div class="control-ticks mono"><span>提前 2.5 s</span><span>0 s</span><span>推迟 2.5 s</span></div>
+        </div>
+        <button id="model-clear-shift" class="quiet" type="button">恢复原时刻</button>
+      </section>
+
+      <div class="encounter-grid">
+        <section class="demo-panel orbit-plane" aria-labelledby="model-plane-title">
+          <header class="demo-head">
+            <div><h2 id="model-plane-title">虚拟模型的局部平面</h2><p>投影到局部平面，垂直于画面的间隔固定为 120 m。</p></div>
+            <div class="plane-legend"><span><i></i>航天器</span><span><i></i>碎片</span></div>
+          </header>
+          <canvas id="model-plane" width="740" height="326" aria-label="两条相交的投影轨迹和虚拟物体在当前演示时刻的位置"></canvas>
+          <div class="scene-time">
+            <button id="model-play" type="button" aria-label="播放交会" title="播放交会">▶</button>
+            <div>
+              <label for="model-time">演示时刻 <output id="model-time-readout" class="mono" for="model-time">0.00 s</output></label>
+              <input id="model-time" type="range" min="-5" max="5" step="0.01" value="0">
+              <div class="control-ticks mono"><span>−5 s</span><span>0 s</span><span>+5 s</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="demo-panel encounter-distance" aria-labelledby="model-distance-title">
+          <header class="demo-head">
+            <div><h2 id="model-distance-title">虚拟模型的距离比较</h2><p>曲线每一点都比较同一时刻的三维距离。</p></div>
+            <button id="model-nearest-time" type="button" class="quiet">跳到最近点</button>
+          </header>
+          <div class="metrics-row">
+            <div><span>虚拟基线（δt = 0）</span><strong id="model-baseline-distance" class="mono">—</strong></div>
+            <div><span>调整后最近距离</span><strong id="model-updated-distance" class="mono">—</strong></div>
+          </div>
+          <div class="distance-legend">
+            <span><i></i>原方案</span><span><i></i>调整后</span><span>竖线为演示时刻</span>
+          </div>
+          <canvas id="model-distance-chart" width="480" height="196" aria-label="虚拟模型原方案与调整后方案的三维距离随时间变化"></canvas>
+          <div class="distance-footer">
+            <div><span>当前间距</span><strong id="model-current-distance" class="mono">—</strong></div>
+            <div><span>调整后最近时刻</span><strong id="model-tca-value" class="mono">—</strong></div>
+          </div>
+        </section>
+      </div>
       <p class="demo-note">本页用两条局部匀速直线演示交会几何。调整通过时刻用于比较距离，实际任务还需要计算机动与碰撞概率。</p>
     </section>
+
     <noscript><p>启用 JavaScript 后可操作时间和避让控件。</p></noscript>
 
-    <p class="chapter-turn">高度、年份、位置都数过了，收在两个物体的距离上。</p>
+    <p class="chapter-turn">编目里最近的只有 17 km；编目外的，只能推演</p>
 
     <nav class="chapter-nav" aria-label="章节顺序">
       <a href="02-三维图谱.html">← 三维图谱</a>
-      <a href="index.html">作业首页 →</a>
+      <a href="05-未来模拟.html">未来模拟 →</a>
     </nav>
   </main>
 </body>

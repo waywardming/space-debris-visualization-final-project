@@ -12,13 +12,24 @@
   ];
   const payloadOffset = 10;
   const payloadColor = "#8fe8e0";
-  const milestones = [
-    [1957, "最早的年份"],
-    [2007, "风云一号 C"],
-    [2009, "铱星与宇宙卫星碰撞"],
-    [2021, "宇宙 1408"],
-    [2022, "碎片集中再入"],
-    [2024, "两组新碎裂事件"],
+  // 取自方案 3.1 表（集合 A，近地点口径）：
+  // 400–600 km 层共 13,426 个物体，其中 Starlink 9,900 个。
+  // 改动须回写方案 3.1，并由数据方复算。
+  const L2_TOTAL = 13426;
+  const L2_STARLINK = 9900;
+  // 取自 设计/实施-数据方.md 3.3 的 ORBIT3D 事件组 GP 计数；
+  // 这是快照里仍能定位的枚数，不是事件总碎片数。
+  const BREAKUP_GP = { fy: 1991, collision: 688, cosmos: 2, cz22: 608, cz24: 570, is33: 35 };
+  const breakupSpecs = [
+    { year: 2007, label: "风云一号 C", groups: ["fy"], link: "03-避碰演示.html?debris=33687", linkText: "这场碎裂的碎片在第 4 章再次出现" },
+    { year: 2009, label: "铱星 33 / 宇宙 2251", groups: ["collision"] },
+    { year: 2021, label: "宇宙 1408", groups: ["cosmos"], note: "同年还有 NOAA 17" },
+    { year: 2022, label: "碎片集中再入", groups: ["cz22"], note: "长征六号甲 · 2022" },
+    { year: 2024, label: "两组新碎裂事件", groups: ["cz24", "is33"], note: "长征六号甲 · 2024 + Intelsat 33e" },
+  ];
+  const deploySpecs = [
+    { year: 2020, label: "北斗三号全球组网完成" },
+    { year: 2022, label: "中国空间站建成" },
   ];
   const records = archive.years;
   const first = records[0][0];
@@ -30,6 +41,7 @@
   let interval = 0;
   let hover = null;
   let layout;
+  const milestoneButtons = [];
 
   function yearRow(selected) {
     return records[selected - first];
@@ -247,7 +259,7 @@
     byId("slider-year").textContent = year;
     byId("history-prev").disabled = year === first;
     byId("history-next").disabled = year === last;
-    for (const button of byId("milestone-buttons").children) button.setAttribute("aria-pressed", Number(button.dataset.year) === year);
+    for (const button of milestoneButtons) button.setAttribute("aria-pressed", Number(button.dataset.year) === year);
     renderChart();
     renderInspector();
   }
@@ -272,23 +284,99 @@
     return first + Math.floor((x - layout.left) / layout.step);
   }
 
+  function gpCount(groups) {
+    let total = 0;
+    for (const key of groups) {
+      if (!Number.isFinite(BREAKUP_GP[key])) return null;
+      total += BREAKUP_GP[key];
+    }
+    return total;
+  }
+
+  function milestoneCard(spec, lines) {
+    const card = document.createElement("div");
+    card.className = "milestone";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "milestone-select";
+    button.dataset.year = spec.year;
+    const date = document.createElement("b");
+    date.className = "mono";
+    date.textContent = spec.year;
+    const title = document.createElement("span");
+    title.textContent = spec.label;
+    button.append(date, title);
+    for (const line of lines) {
+      const span = document.createElement("span");
+      span.textContent = line;
+      button.append(span);
+    }
+    button.addEventListener("click", () => jump(spec.year));
+    milestoneButtons.push(button);
+    card.append(button);
+    return card;
+  }
+
+  function breakupMilestone(spec) {
+    const row = yearRow(spec.year);
+    const lines = [`当年碎片 +${format.format(row[2])}`];
+    const located = gpCount(spec.groups);
+    if (located !== null) lines.push(`快照内可定位 ${format.format(located)} 枚`);
+    if (spec.note) lines.push(spec.note);
+    const card = milestoneCard(spec, lines);
+    if (spec.link) {
+      const link = document.createElement("a");
+      link.id = "fy-bridge-link";
+      link.href = spec.link;
+      link.textContent = `${spec.linkText} ↗`;
+      card.append(link);
+    }
+    return card;
+  }
+
+  function deployMilestone(spec) {
+    const row = yearRow(spec.year);
+    return milestoneCard(spec, [
+      `当年在轨载荷 ${format.format(row[payloadOffset])}`,
+      `在轨碎片 ${format.format(row[1])}`,
+    ]);
+  }
+
+  function starlinkMilestone() {
+    const series = [];
+    for (let selected = 2015; selected <= 2026; selected += 1) series.push(yearRow(selected)[13]);
+    const firstNonZero = 2015 + series.findIndex((value) => value > 0);
+    const total = series.reduce((sum, value) => sum + value, 0);
+    const card = milestoneCard(
+      { year: firstNonZero, label: "Starlink 部署" },
+      [
+        `${firstNonZero} 首个非零年：新增 ${format.format(series[firstNonZero - 2015])} 个`,
+        `2020–2026 逐年新增 ${series.slice(5).map((value) => format.format(value)).join(" / ")} 个`,
+        `2015–2026 合计 ${format.format(total)} 个`,
+      ]
+    );
+    card.id = "starlink-milestone";
+    return card;
+  }
+
+  function renderBridge() {
+    byId("layer-bridge").textContent = `400–600 km 的 ${format.format(L2_TOTAL)} 个里，${format.format(L2_STARLINK)} 个是 Starlink——第 1 章最挤的那一层，主要来自载荷线的增长。`;
+  }
+
+  function renderCollectionNote() {
+    const row = yearRow(last);
+    const total2026 = row[1] + row[4] + row[7] + row[payloadOffset];
+    byId("collection-note").textContent = ` GCAT 2026 在轨 ${format.format(total2026)} 个（碎片 D + 分离部件 C + 火箭体 R + 载荷 P）；其中能画进剖面和三维的，是有可用 GP 根数的子集。`;
+  }
+
   byId("peak-year").textContent = peak[0];
   byId("peak-note").textContent = `${format.format(peak[1])} 枚在轨碎片`;
   byId("peak-year").addEventListener("click", () => jump(peak[0]));
-  for (const [eventYear, label] of milestones) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "milestone";
-    button.dataset.year = eventYear;
-    const date = document.createElement("b");
-    date.className = "mono";
-    date.textContent = eventYear;
-    const title = document.createElement("span");
-    title.textContent = label;
-    button.append(date, title);
-    button.addEventListener("click", () => jump(eventYear));
-    byId("milestone-buttons").append(button);
-  }
+  renderBridge();
+  renderCollectionNote();
+  for (const spec of breakupSpecs) byId("breakup-milestones").append(breakupMilestone(spec));
+  for (const spec of deploySpecs) byId("deploy-milestones").append(deployMilestone(spec));
+  byId("deploy-milestones").append(starlinkMilestone());
   for (const button of document.querySelectorAll("[data-kind]")) {
     button.addEventListener("click", () => {
       const key = button.dataset.kind;

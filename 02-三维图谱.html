@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c15">
+  <link rel="icon" href="data:,">
   <title>此刻它们都在哪里 · 轨道观测台</title>
   <link rel="stylesheet" href="src/orbit3d.css">
   <link rel="stylesheet" href="src/project.css">
@@ -11,6 +12,7 @@
   <script defer src="data/ORBIT_LAYERS.js"></script>
   <script defer src="data/ORBIT_BIRTH_YEARS.js"></script>
   <script defer src="data/ORBIT_EARTH.js"></script>
+  <script defer src="data/ORBIT_ACTORS.js"></script>
   <script defer src="src/orbit3d.bundle.js"></script>
   <script defer src="src/orbit3d-deeplink.js"></script>
 </head>
@@ -24,22 +26,41 @@
         <a href="01-年度演变.html">年度演变</a>
         <span class="nav-current" aria-current="page">三维图谱</span>
         <a href="03-避碰演示.html">避碰演示</a>
+        <a href="05-未来模拟.html">未来模拟</a>
       </nav>
       <button id="open-method" class="quiet" type="button">数据与方法 <span aria-hidden="true">↗</span></button>
     </div>
   </header>
   <main class="shell">
+    <div class="chain-bar" aria-label="章节过渡">
+      <span class="chain-prev" title="上一问">它们此刻在哪</span>
+      <span class="chain-now" title="本页回答">同一时刻 8,169 个位置（其中低于 2,000 km 的碎片 7,128 个）</span>
+      <span class="chain-next" title="下一问">靠多近</span>
+    </div>
     <section class="intro" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">03 <span> / </span> 现状 · 同一时刻</p>
         <h1 id="page-title">此刻它们都在哪里</h1>
-        <p class="intro-copy">同一时刻的 7,127 个传播点：碎片、火箭体、载荷，都在轨道上。</p>
+        <p class="intro-copy">同一时刻的 8,169 个位置：碎片、火箭体、载荷，都在轨道上。</p>
       </div>
       <div class="overview">
-        <div><span>场景碎片</span><strong id="overview-debris">—</strong></div>
+        <div><span>场景物体</span><strong id="overview-debris">—</strong></div>
         <div><span>事件队列</span><strong id="overview-events">—</strong></div>
         <div><span>传播模型</span><strong class="model-name">SGP4</strong></div>
       </div>
+    </section>
+
+    <section id="actor-panel" aria-labelledby="actor-panel-title">
+      <h2 id="actor-panel-title">本页主角</h2>
+      <div class="actor-chip is-station">
+        <strong>中国空间站（天宫）</strong>
+        <span>41.47° · 近地点 382 / 远地点 393 km · 属于 100–400 km 层</span>
+      </div>
+      <div class="actor-chip is-beidou">
+        <strong>北斗</strong>
+        <span>39 颗 active · MEO 28 / IGSO 5 / GEO 6 · 21,000–40,000 km 层</span>
+      </div>
+      <p id="actor-readout">天宫所在层（100–400 km）有 1,720 个物体，紧邻的 400–600 km 有 13,426 个</p>
     </section>
 
     <div class="observatory">
@@ -158,6 +179,8 @@
       <dd>直接读取 CelesTrak 的 GP/OMM 数值并用 SGP4 传播。三维位置采用 TEME，地球与轨道共用公里比例。地球采用 WGS 84 椭球，按格林尼治平恒星时定位地表。星下点逐时刻转换，光照使用近似太阳方向。</dd>
       <dt>时间和精度如何理解？</dt>
       <dd>SATCAT 目录日期为 2026-12-05 UTC，目录近地点和远地点与 GP 计算的瞬时高度使用各自的数据口径。位置按选定历史时刻计算，显示与每条 GP 根数历元的时间差。小时筛选控制瞬时位置的传播跨度，实际位置误差还受观测和模型影响。</dd>
+      <dt>场景里有多少个物体？</dt>
+      <dd>参考时刻前后 48 小时的根数、默认只开碎片图层并单列国际空间站时，全部高度 8,169 个物体，低于 2,000 km 7,128 个（含国际空间站）。扩展编目图层只在勾选后计入。</dd>
       <dt>按分离年份筛选时，点的位置是哪一天？</dt>
       <dd>年份来自 GCAT，只筛选当前快照中可匹配分离年份的碎片。点仍在所选 GP 时刻的位置。年度演变页提供各年独立统计的在轨存量。</dd>
     </dl>

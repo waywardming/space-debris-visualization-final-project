@@ -28,24 +28,25 @@
         <a href="01-年度演变.html">年度演变</a>
         <a href="02-三维图谱.html">三维图谱</a>
         <a href="03-避碰演示.html">避碰演示</a>
+        <a href="05-未来模拟.html">未来模拟</a>
       </nav>
       <a class="quiet" href="01-年度演变.html">进入年度演变 <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
   <main class="shell">
-    <section class="opening" aria-label="开场">
-      <p class="eyebrow">开场 · 抬头</p>
-      <p class="opening-display">太空都有什么</p>
-      <p class="opening-body">这是肉眼看见的天空；同一片天空里，编目了 <span class="mono">28,055</span> 个物体。</p>
-      <p class="opening-turn">它们太小，肉眼看不见。太空没有那么空。</p>
-    </section>
+    <div class="chain-bar" aria-label="章节过渡">
+      <span class="chain-prev" title="上一问">太空里有什么</span>
+      <span class="chain-now" title="本页回答">按高度切开</span>
+      <span class="chain-next" title="下一问">这些层是怎么堆起来的</span>
+    </div>
 
     <section class="intro" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">01 <span> / </span> 结构 · 从地面到同步轨道</p>
         <h1 id="page-title">天空里都有什么</h1>
-        <p class="intro-copy">一层没有在轨编目物体，一层被一家公司填满；最贵的那一圈，五百公里挤着一千个。</p>
+        <p class="intro-copy">肉眼看不见的天空里，编目了 28,055 个物体——按高度切开：100–400 km 有天宫，400–600 km 是 Starlink，21,000 km 以上是北斗。</p>
+        <p class="intro-copy">28,055 是有可用 GP 根数的子集，SATCAT 全目录 71,523 条。</p>
       </div>
       <div class="overview">
         <div><span>编目物体</span><strong id="overview-total">—</strong></div>
@@ -149,7 +150,7 @@
                 <p>竖直 = 高度（同一套三段压缩）· 六块板同半径</p>
                 <p id="p3d-c-render">渲染 —</p>
                 <p class="p3d-c-legend" id="p3d-c-legend"></p>
-                <p class="p3d-hud-note">地球半穹顶（未按比例）· 点落在各自的板面内</p>
+                <p class="p3d-hud-note">板厚 = 断轴压缩后的层厚，不是数量；数量看左栏 · 地球半穹顶（未按比例）· 点落在各自的板面内</p>
               </div>
               <canvas class="p3d-c-canvas" id="p3d-c-canvas" hidden
                 aria-label="C 水平堆叠剖面：底部是未按比例的地球穹顶，上方六块同半径的板从下往上叠；每个点是一个编目物体，纵坐标是压缩后的高度，横坐标是水平位置投影。"></canvas>
@@ -199,8 +200,6 @@
     </footer>
 
     <noscript><p>启用 JavaScript 后即可查看剖面。</p></noscript>
-
-    <p class="chapter-turn">这些层不是一次长成的，用了六十九年。</p>
 
     <nav class="chapter-nav" aria-label="章节顺序">
       <a href="index.html">← 作业首页</a>

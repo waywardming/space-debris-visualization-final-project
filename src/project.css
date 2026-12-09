@@ -44,3 +44,113 @@
 @media (max-width: 420px) {
   .top-row nav { flex-wrap: wrap; gap: 6px 9px; font-size: 11.5px; }
 }
+
+/* ==========================================================================
+   五页共用组件（v2）· 只新增类名，不改上方任何已有规则
+   白名单：.chain-bar / .chain-prev / .chain-now / .chain-next
+           .actor-chip / .actor-chip.is-station / .actor-chip.is-beidou
+           .sim-badge / .sim-panel
+   ========================================================================== */
+
+/* 过渡条：主图上方一条"上一问 / 本页回答 / 下一问"。
+   1440×900 首屏可见；单行高 32 px（≤ 56 px 上限），窄屏退化成两行。
+   两端的箭头用伪元素给，HTML 里三段文字保持逐字原样，方便文案逐行核对。 */
+.chain-bar {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 32px; max-height: 56px;
+  margin: 0 0 10px; padding: 5px 12px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: #0b1424cc;
+  font-size: 12px; line-height: 1.5;
+}
+.chain-prev,
+.chain-next {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--muted); font-size: 11.5px; white-space: nowrap;
+}
+.chain-prev::before { content: "←"; color: #5d7489; font-size: 12px; }
+.chain-next::after { content: "→"; color: #5d7489; font-size: 12px; }
+.chain-now {
+  flex: 1 1 auto; min-width: 0;
+  color: var(--cyan); font-size: 13.5px; font-weight: 700;
+  letter-spacing: .01em; text-align: center; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.chain-bar a { color: inherit; }
+.chain-bar a:hover .chain-prev,
+.chain-bar a:hover .chain-next { color: var(--text); }
+
+/* 主角标签：实心填充 + 2px 光环 + 常驻文字，不靠色相区分。
+   空间站 = 白 #f4f8ff + 青色光环；北斗 = 暖黄 #ffd24a + 同色光环。 */
+.actor-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 1px 7px 1px 6px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; line-height: 1.5;
+  white-space: nowrap; color: #081018; background: #f4f8ff;
+  box-shadow: 0 0 0 1.5px #8fe8e0, 0 0 9px #8fe8e080;
+}
+.actor-chip::before {
+  content: ""; width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: .72;
+}
+.actor-chip.is-station { background: #f4f8ff; color: #081018; box-shadow: 0 0 0 1.5px #8fe8e0, 0 0 9px #8fe8e080; }
+.actor-chip.is-beidou { background: #ffd24a; color: #221a00; box-shadow: 0 0 0 1.5px #ffd24a, 0 0 9px #ffd24a80; }
+
+/* 推演角标：虚线描边 + 半透明底，和"观测"内容区分（第 5 章及一切模拟结果）。 */
+.sim-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border: 1px dashed #8fe8e0aa; border-radius: 999px;
+  background: #0a1a1ecc; color: var(--cyan);
+  font-size: 10.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap;
+}
+.sim-badge::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  border: 1px dashed #8fe8e0;
+}
+/* 推演面板骨架：第 5 章的具体版式由 src/sim.css 扩展，这里只给外壳。 */
+.sim-panel {
+  border: 1px dashed #2e4a57; border-radius: 12px;
+  background: #0b1422b3;
+}
+
+/* 首页：五章网格（新增第 5 章），1150 px 回落 2 列，750 px 保持原有单列。 */
+.project-chapters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.project-sources dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1150px) {
+  .project-chapters, .project-sources dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 750px) {
+  .project-chapters, .project-sources dl { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 首页缩略图：不再显示整页缩微文字，只裁到图形区域（object-fit: cover + 逐图 object-position）。
+   不重截图、不换图，只改取景窗口；2.15 的宽高比按各图绘图区实测选取。 */
+.chapter-card img { aspect-ratio: 2.15; }
+.chapter-card img[src="预览/04-竖向剖面.png"] { object-position: center 90%; }
+.chapter-card img[src="预览/01-年度演变.png"] { object-position: center 45%; }
+.chapter-card img[src="预览/02-三维图谱.png"] { object-position: center 60%; }
+.chapter-card img[src="预览/03-避碰演示.png"] { object-position: center 60%; }
+
+@media (max-width: 750px) {
+  .chapter-card img { aspect-ratio: 2.1; }
+}
+@media (max-width: 600px) {
+  .chain-bar { flex-wrap: wrap; gap: 2px 10px; padding: 6px 10px; }
+  .chain-prev { order: 0; flex: 0 1 auto; }
+  .chain-now { order: 1; flex: 1 1 auto; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chain-next { order: 2; flex: 1 1 100%; justify-content: flex-end; white-space: normal; }
+}
+
+/* 窄屏：主角 chip 带一长串轨道说明（"41.47° · 近地点 382 / 远地点 393 km · 属于…"），
+   默认 nowrap 会把 chip 撑到 402 px，在 375 视口下把整页挤宽到 414 px。允许 chip 内换行。 */
+@media (max-width: 720px) {
+  .actor-chip {
+    white-space: normal;
+    max-width: 100%;
+    align-items: flex-start;
+    line-height: 1.45;
+    border-radius: 10px;
+    padding: 3px 9px;
+  }
+  .actor-chip::before { margin-top: 5px; flex: 0 0 auto; }
+}

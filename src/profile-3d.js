@@ -2608,3 +2608,10 @@ export function create(host, options = {}) {
     },
   };
 }
+
+// 经典 <script> 通过 window.Profile3D 取用；显式挂到 window 上，
+// 这样按设计文档的 esbuild 命令（不带 --global-name）打包后依然可用。
+// 作为 ESM 被 import 时，这句只是一个无害的全局赋值。
+if (typeof window !== "undefined") {
+  window.Profile3D = { version, contextsCreated, propagate, create };
+}

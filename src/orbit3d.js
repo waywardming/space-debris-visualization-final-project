@@ -156,6 +156,9 @@ let iconLayer;
 let iconNodes = new Map();
 let labelNodes = new Map();
 let edgeNodes = new Map();
+// 标签宽度缓存（键为分组，另存 width 表示它对应的舞台宽度），及标签行高。
+const LABEL_HEIGHT = 18;
+const labelWidths = new Map();
 let tipNode;
 let hudNode;
 let hudScale;
@@ -340,6 +343,8 @@ function layoutIcons() {
     shown.set(actor, point);
   }
   const placed = [];
+  // 标签宽度只随舞台宽度变化，测一次缓存住，避免每帧读 offsetWidth 触发重排。
+  if (labelWidths.width !== width) { labelWidths.clear(); labelWidths.width = width; }
   for (const group of actorGroupList) {
     const label = labelNodes.get(group.key);
     const edge = edgeNodes.get(group.key);
@@ -351,7 +356,17 @@ function layoutIcons() {
       for (const box of placed) if (Math.abs(box.y - y) < 17 && Math.abs(box.x - point.x) < 170) y = box.y + 18;
       placed.push({ x: point.x, y });
       label.hidden = false;
-      label.style.transform = `translate(${(point.x + 14).toFixed(1)}px, ${(y - 9).toFixed(1)}px)`;
+      let labelWidth = labelWidths.get(group.key);
+      if (labelWidth === undefined) { labelWidth = label.offsetWidth || 80; labelWidths.set(group.key, labelWidth); }
+      // 右侧放不下就翻到锚点左边，整块标签不许越出舞台——窄屏时 GEO 牌会顶到右边界被裁掉一角。
+      let lx = point.x + 14;
+      if (lx + labelWidth > width - 4) lx = point.x - 14 - labelWidth;
+      if (lx < 4) lx = 4;
+      if (lx + labelWidth > width - 4) lx = width - 4 - labelWidth;
+      let ly = y - 9;
+      if (ly < 4) ly = 4;
+      if (ly + LABEL_HEIGHT > height - 4) ly = height - 4 - LABEL_HEIGHT;
+      label.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
       edge.hidden = true;
       continue;
     }

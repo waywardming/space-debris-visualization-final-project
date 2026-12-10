@@ -30,8 +30,8 @@
   <main class="shell conjunction">
     <div class="chain-bar" aria-label="章节过渡">
       <span class="chain-prev" title="上一问">靠多近</span>
-      <span class="chain-now" title="本页回答">编目内最近约 17 km</span>
-      <span class="chain-next" title="下一问">编目内最近 17 km，那编目外呢？</span>
+      <span class="chain-now" title="本页回答">编目这一层：看得见、算得出、躲得开</span>
+      <span class="chain-next" title="下一问">那编目外呢？</span>
     </div>
 
     <header class="encounter-intro">
@@ -43,9 +43,27 @@
       <span class="scenario-badge"><i></i>真实算例 · 编目碎片</span>
     </header>
 
-    <section class="scenario-controls demo-panel" aria-label="交会事件列表">
+    <section class="three-beats" aria-label="编目这一层：看得见、算得出、躲得开">
+      <article class="beat">
+        <h2 class="beat-label">看得见</h2>
+        <strong class="beat-number mono">16 次</strong>
+        <p>72 小时内进入 50 km：碎片 3 次（最近约 17 km）、载荷 13 次（最近 2–4 km）</p>
+      </article>
+      <article class="beat">
+        <h2 class="beat-label">算得出</h2>
+        <strong class="beat-number mono">约 1.5 秒</strong>
+        <p>相对速度 11.2 km/s，17 km 只够走 1.5 秒</p>
+      </article>
+      <article class="beat">
+        <h2 class="beat-label">躲得开</h2>
+        <strong class="beat-number mono">约 0.64 km</strong>
+        <p>国际空间站 2025 年那次，若不机动最近约 0.64 km（下方真实避碰记录）</p>
+      </article>
+    </section>
+
+    <section class="scenario-controls event-bar demo-panel" aria-label="交会事件列表">
       <div class="case-picker">
-        <span>72 小时内的交会事件 · 按最近距离升序（每枚碎片只取全局最小）</span>
+        <span>碎片类 72 小时内的交会事件（5 次）· 按最近距离升序，每枚碎片只取全局最小</span>
         <div id="conjunction-events" aria-label="选择交会事件"></div>
       </div>
     </section>
@@ -112,7 +130,7 @@
 
     <section id="conclusion-panel" class="demo-panel" aria-labelledby="conclusion-title">
       <h2 id="conclusion-title">72 小时结论</h2>
-      <p id="conclusion-line">编目内 72 小时没有一次进到 5 km 以内；最近的一次约 17 km。</p>
+      <p id="conclusion-line">碎片里 72 小时没有一次进到 5 km 以内，最近约 17 km；把载荷一起算进来，最近一次在 2–4 km 之间——对象是 POPACS 3，一颗没有推进的被动标定球，它自己躲不了。这个区间来自两套根数：2026-12-05 快照算出 4.15 km，2026-12-08 上午的根数（距交会仅 6 小时）算出 1.65 km。</p>
       <p id="conclusion-meta"></p>
       <p id="magnitude-note"></p>
     </section>
@@ -148,7 +166,7 @@
       </header>
       <div class="mission-steps">
         <article class="demo-panel">
-          <time datetime="1999">1999 年以来</time>
+          <time datetime="1999">1999 年以来 · 截至 2020 年 9 月</time>
           <h3>国际空间站</h3>
           <p>共约 27 次避碰机动；2020 年 3 次，此前最后一次需要这类机动是 2015 年。</p>
           <a href="https://oig.nasa.gov/docs/IG-21-011.pdf" target="_blank" rel="noopener">来源 IG-21-011 ↗</a>
@@ -249,7 +267,7 @@
 
     <noscript><p>启用 JavaScript 后可操作时间和避让控件。</p></noscript>
 
-    <p class="chapter-turn">编目里最近的只有 17 km；编目外的，只能推演</p>
+    <p class="chapter-turn">编目里最近约 4 km；编目外的，只能推演</p>
 
     <nav class="chapter-nav" aria-label="章节顺序">
       <a href="02-三维图谱.html">← 三维图谱</a>

@@ -46,20 +46,7 @@
 .mission-steps a { color: var(--cyan); font-size: 11px; }
 .demo-note { color: var(--muted); font-size: 11px; line-height: 1.65; margin: 11px 0 18px; }
 
-/* 真实算例：5 个交会事件 */
-main.conjunction > .scenario-controls { display: block; }
-main.conjunction > .scenario-controls .case-picker { width: 100%; }
-#conjunction-events { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 7px; }
-#conjunction-events .event { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-items: start; min-height: 0; padding: 8px 9px; border: 1px solid #2c3c53; border-radius: 7px; background: #101a2a; text-align: left; min-width: 0; }
-#conjunction-events .event:hover { border-color: #476d77; background: #152335; }
-#conjunction-events .event[aria-pressed=true] { border-color: #63b7c0; background: #19333d; }
-#conjunction-events .event-name { color: var(--text); font-size: 11.5px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#conjunction-events .event-norad,
-#conjunction-events .event-tca,
-#conjunction-events .event-source { color: var(--muted); font-size: 9.5px; line-height: 1.35; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-#conjunction-events .event-source { font-family: inherit; color: var(--soft); }
-#conjunction-events .event-miss { color: #ffd24a; font-size: 17px; line-height: 1.2; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-#conjunction-events .event[aria-pressed=true] .event-miss { color: #ffe6a8; }
+/* 真实算例：5 个交会事件（chip 条样式见文件末尾的 v2 段） */
 
 #tn-plane { display: block; width: 100%; height: 360px; margin-top: 8px; background: radial-gradient(ellipse at center, #132437, #0a1220 72%); border: 1px solid #1c2b40; border-radius: 8px; }
 #model-plane { display: block; width: 100%; height: 318px; margin-top: 8px; background: radial-gradient(ellipse at center, #132437, #0a1220 72%); border: 1px solid #1c2b40; border-radius: 8px; }
@@ -96,15 +83,10 @@ main.conjunction > .scenario-controls .case-picker { width: 100%; }
 #teaching-model .scenario-controls { margin-bottom: 12px; }
 #model-baseline { color: #ffd24a; border-left: 2px solid #6b5a2e; background: #1d1a12; padding: 8px 10px; margin: 8px 0 12px; }
 
-@media (max-width: 1100px) {
-  #conjunction-events { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
 @media (max-width: 900px) {
   .encounter-grid { grid-template-columns: minmax(0, 1fr); }
   #encounter-plane { height: 294px; }
   #tn-plane { height: 320px; }
-  #conjunction-events { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #case-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mission-steps p { min-height: 4.8em; }
 }
@@ -119,7 +101,6 @@ main.conjunction > .scenario-controls .case-picker { width: 100%; }
   #encounter-plane { height: 245px; }
   #tn-plane { height: 280px; }
   #model-plane { height: 245px; }
-  #conjunction-events { grid-template-columns: minmax(0, 1fr); }
   #case-metrics { grid-template-columns: minmax(0, 1fr); }
   .mission-steps { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .mission-steps p { min-height: 0; }
@@ -146,5 +127,142 @@ main.conjunction > .scenario-controls .case-picker { width: 100%; }
 
 @media (max-width: 610px) {
   #real-events .mission-steps { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ==========================================================================
+   第 4 章首屏重排（v2）
+   1) .three-beats：intro 之后、事件条之前的三节拍条；
+   2) 5 张交会事件卡压成一条水平 chip 条（内容 = 距离 · NORAD · TCA）。
+   现有 T–N 投影、δt 滑块、详情卡、结论、真实记录、教学模型均不移动。
+   ========================================================================== */
+
+.three-beats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #0d1522;
+  overflow: hidden;
+}
+.three-beats .beat {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 3px 10px;
+  padding: 11px 15px 12px;
+}
+.three-beats .beat + .beat { border-left: 1px solid var(--line); }
+.three-beats .beat-label {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.three-beats .beat-number {
+  color: var(--text);
+  font-size: clamp(18px, 1.6vw, 23px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  text-align: right;
+  white-space: nowrap;
+}
+.three-beats .beat p {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* 事件条：一行五枚 chip，距离在前，NORAD 与 TCA 在后 */
+main.conjunction > .scenario-controls { display: block; }
+main.conjunction > .scenario-controls .case-picker { width: 100%; min-width: 0; }
+main.conjunction > .scenario-controls.event-bar { padding: 10px 12px; margin-bottom: 10px; }
+main.conjunction > .scenario-controls.event-bar .case-picker > span { display: block; line-height: 1.45; }
+#conjunction-events { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+#conjunction-events .event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 1px solid #2c3c53;
+  border-radius: 8px;
+  background: #101a2a;
+  text-align: left;
+  min-width: 0;
+}
+#conjunction-events .event:hover { border-color: #476d77; background: #152335; }
+#conjunction-events .event[aria-pressed=true] { border-color: #63b7c0; background: #19333d; }
+#conjunction-events .event-miss {
+  color: #ffd24a;
+  font: 15px/1.25 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#conjunction-events .event[aria-pressed=true] .event-miss { color: #ffe6a8; }
+#conjunction-events .event-norad {
+  color: var(--soft);
+  font: 10px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#conjunction-events .event-tca {
+  color: var(--muted);
+  font: 9.5px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#conjunction-events .event-miss::after {
+  content: " ·";
+  color: #5d7489;
+  font-weight: 400;
+}
+#conjunction-events .event-tca::before { content: "TCA "; color: #5d7489; }
+
+@media (max-width: 1100px) {
+  .three-beats .beat { gap: 2px 8px; padding: 9px 11px 10px; }
+  .three-beats .beat-label { font-size: 10px; }
+  .three-beats .beat-number { font-size: 18px; }
+  .three-beats .beat p { font-size: 10.5px; }
+  #conjunction-events .event { padding: 5px 8px; gap: 1px 5px; }
+  #conjunction-events .event-miss { font-size: 13.5px; }
+  #conjunction-events .event-norad { font-size: 9.5px; }
+  #conjunction-events .event-tca { font-size: 9px; }
+}
+
+@media (max-width: 750px) {
+  .three-beats { grid-template-columns: minmax(0, 1fr); }
+  .three-beats .beat { padding: 9px 12px 10px; }
+  .three-beats .beat + .beat { border-left: 0; border-top: 1px solid var(--line); }
+  #conjunction-events {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #3b4e61 transparent;
+  }
+  #conjunction-events::-webkit-scrollbar { height: 4px; }
+  #conjunction-events::-webkit-scrollbar-track { background: transparent; }
+  #conjunction-events::-webkit-scrollbar-thumb { background: #3b4e61; border-radius: 2px; }
+  #conjunction-events .event { flex: 0 0 auto; flex-wrap: nowrap; padding: 6px 11px; }
+  #conjunction-events .event-miss { font-size: 14px; }
+  #conjunction-events .event-norad { font-size: 10px; }
+  #conjunction-events .event-tca { font-size: 9.5px; }
+}
+
+@media (max-width: 420px) {
+  .three-beats .beat-number { font-size: 17px; }
+  .three-beats .beat p { font-size: 10.5px; }
+  #conjunction-events .event { padding: 6px 10px; }
 }
 

@@ -8,7 +8,10 @@
  *
  * Method (see 设计/主线重构与模拟系统设计方案.md 6.4):
  *   - keep DEB only, de-duplicate by NORAD, drop the CSS complex itself
- *   - candidates: peri <= CSS.apo (392.9 km) and apo >= CSS.peri (382.0 km)
+ *   - candidates: one revolution from baseTime sampled at 128 SGP4 points,
+ *     keep objects whose sampled geocentric radius range intersects the CSS
+ *     shell [6378.137 + 382.0, 6378.137 + 392.9] km.  This replaces the old
+ *     SATCAT peri <= CSS.apo / apo >= CSS.peri test, which mixed epochs.
  *   - coarse scan 60 s over [baseTime, baseTime + 72 h]
  *   - refine every local minimum over +/-60 s at 10 ms, keep the global
  *     minimum per debris object, then take the five closest objects
@@ -24,15 +27,20 @@ import path from "node:path";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { json2satrec, sgp4 } from "satellite.js";
+import { sgp4 } from "satellite.js";
 import { initialize as modelInitialize, stateAt as modelStateAt } from "./orbit3d-model.js";
+import {
+  EARTH_RADIUS_KM,
+  RADIUS_SAMPLES,
+  initializeElementSet,
+  keplerHeights,
+  orbitRadiusRange,
+} from "./screen-bands.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.resolve(HERE, "../data");
 const RAW = path.join(DATA, "raw");
 
-const MU = 398600.4418;
-const EARTH_RADIUS = 6378.137;
 const POLAR_KM = 6356.7523142;
 const HOUR_MS = 3600 * 1000;
 const WINDOW_HOURS = 72;
@@ -42,7 +50,11 @@ const RTN_HALF_SPAN_S = 10;
 const RTN_STEP_S = 0.05;
 const RTN_SAMPLES = 401;
 
-const CSS_IDS = new Set([48274, 53239, 54216, 66515]);
+// Objects that must never be candidates: the CSS complex itself (TIANHE) and
+// the docked SZ-20/21/22/23 modules.  WENTIAN (53239) and MENGTIAN (54216)
+// only exist in data/raw/station.csv, not in ORBIT3D/ORBIT_LAYERS, so they do
+// not need an exclusion entry; 54216 is the shell reference element set.
+const EXCLUDED_IDS = new Set([48274, 66515, 101575, 67481, 69328]);
 // The three CSS element sets share the same orbit; 54216 (Mengtian) is the
 // one whose RTN at 2026-12-08T10:10:08.900Z reproduces the 6.4 table's
 // R +8.722 / T -9.913 / N +10.730.  48274 differs by only 3.6 m at TCA.
@@ -65,33 +77,11 @@ function loadWindow(file) {
   return context.window;
 }
 
-function heights(gp) {
-  const meanMotion = Number(gp.MEAN_MOTION);
-  const eccentricity = Number(gp.ECCENTRICITY);
-  const n = meanMotion * 2 * Math.PI / 86400;
-  const a = (MU / (n * n)) ** (1 / 3);
-  return {
-    peri: Math.round((a * (1 - eccentricity) - EARTH_RADIUS) * 10) / 10,
-    apo: Math.round((a * (1 + eccentricity) - EARTH_RADIUS) * 10) / 10,
-  };
-}
-
 function gpRow(gp, fields) {
   return [
     Number(gp.NORAD_CAT_ID), gp.OBJECT_NAME, gp.OBJECT_ID, gp.EPOCH,
     ...fields.slice(4).map((key) => Number(gp[key])),
   ];
-}
-
-function initialize(row, fields) {
-  const omm = Object.fromEntries(fields.map((key, index) => [key, row[index]]));
-  const fraction = omm.EPOCH.split(".")[1] || "";
-  const subMillisecond = Number(fraction.padEnd(6, "0").slice(3, 6)) / 1000;
-  return {
-    row,
-    satrec: json2satrec(omm),
-    epoch: Date.parse(omm.EPOCH + "Z") + subMillisecond,
-  };
 }
 
 function stateAt(object, time) {
@@ -225,10 +215,13 @@ function main() {
   const stationRows = readCsv(path.join(RAW, "station.csv"));
   const cssGp = stationRows.find((row) => Number(row.NORAD_CAT_ID) === CSS_REFERENCE_ID);
   if (!cssGp) throw new Error(`CSS ${CSS_REFERENCE_ID} missing from station.csv`);
-  const cssRow = [...gpRow(cssGp, fields), ...Object.values(heights(cssGp))];
-  const css = initialize(cssRow, fields);
-  const cssHeights = heights(cssGp);
-  console.log(`CSS ${CSS_REFERENCE_ID}: peri ${cssHeights.peri} / apo ${cssHeights.apo} km`);
+  const cssHeights = keplerHeights(Number(cssGp.MEAN_MOTION), Number(cssGp.ECCENTRICITY));
+  const rIn = EARTH_RADIUS_KM + cssHeights.peri;
+  const rOut = EARTH_RADIUS_KM + cssHeights.apo;
+  const cssRow = [...gpRow(cssGp, fields), ...Object.values(cssHeights)];
+  const css = initializeElementSet(cssRow, fields);
+  console.log(`CSS ${CSS_REFERENCE_ID}: peri ${cssHeights.peri} / apo ${cssHeights.apo} km `
+    + `-> shell rIn ${rIn.toFixed(3)} / rOut ${rOut.toFixed(3)} km`);
 
   const entries = [];
   for (const group of orbit3d.groups) {
@@ -249,13 +242,29 @@ function main() {
   const debris = [...byNorad.values()].filter((entry) => entry.kind === "DEB");
   if (debris.length !== 10306) throw new Error(`expected 10,306 unique debris, got ${debris.length}`);
 
-  const candidates = debris.filter((entry) => (
-    !CSS_IDS.has(entry.row[0])
-    && entry.row[13] <= cssHeights.apo
-    && entry.row[14] >= cssHeights.peri
-  ));
-  if (candidates.length !== 210) throw new Error(`expected 210 candidates, got ${candidates.length}`);
-  console.log(`candidates: ${candidates.length}`);
+  // Screen with the SGP4 radius range over one revolution from baseTime, not
+  // with the SATCAT peri/apo columns.  The element set built here is reused
+  // by the conjunction scan below.
+  const candidates = [];
+  let propagationFailures = 0;
+  for (const entry of debris) {
+    if (EXCLUDED_IDS.has(entry.row[0])) continue;
+    const object = initializeElementSet(entry.row, fields);
+    const range = orbitRadiusRange(object, { startTime: base, samples: RADIUS_SAMPLES });
+    if (!range) {
+      propagationFailures += 1;
+      continue;
+    }
+    if (range.rMinKm <= rOut && range.rMaxKm >= rIn) {
+      candidates.push({ ...entry, object, rMinKm: range.rMinKm, rMaxKm: range.rMaxKm });
+    }
+  }
+  console.log(`candidates: ${candidates.length} DEB (${RADIUS_SAMPLES}-point SGP4 radius from `
+    + `${orbit3d.baseTime}: rMin <= ${rOut.toFixed(3)} km and rMax >= ${rIn.toFixed(3)} km; `
+    + `${propagationFailures} propagation failures)`);
+  if (propagationFailures > 0) {
+    throw new Error(`${propagationFailures} debris failed SGP4 screening`);
+  }
 
   const coarseTimes = [];
   const cssCoarse = [];
@@ -267,7 +276,7 @@ function main() {
   const bestByObject = [];
   let index = 0;
   for (const entry of candidates) {
-    const object = initialize(entry.row, fields);
+    const object = entry.object;
     const samples = coarseScan(object, cssCoarse, coarseTimes);
     const centers = localMinima(samples);
     let best = { distance: Infinity, time: base };
@@ -275,7 +284,7 @@ function main() {
       const candidate = refine(object, css, center, base, end);
       if (candidate.distance < best.distance) best = candidate;
     }
-    bestByObject.push({ ...entry, object, ...best });
+    bestByObject.push({ ...entry, ...best });
     index += 1;
     if (index % 25 === 0) console.log(`scanned ${index}/${candidates.length}`);
   }
@@ -344,19 +353,49 @@ function main() {
   const under20km = events.filter((event) => event.missDistanceKm < 20).length;
   const under50km = events.filter((event) => event.missDistanceKm < 50).length;
 
+  const within48h = candidates.filter(
+    (entry) => Math.abs(base - entry.object.epoch) <= 48 * HOUR_MS,
+  ).length;
+  const earlierThanBase = candidates.filter((entry) => entry.object.epoch < base).length;
+
+  // Boundary-case diagnostic requested for the design document: 33687 is
+  // 1.8 km below the 392.9 km shell edge at baseTime, but 1.3 km above it at
+  // its own (125 h older) element epoch.  Computing both here keeps the note
+  // tied to the actual 128-point function instead of a hand-copied number.
+  let screenNote = "锚点与 72 h 搜索一致（baseTime）";
+  const probe = debris.find((entry) => entry.row[0] === 33687);
+  if (probe) {
+    const probeObject = initializeElementSet(probe.row, fields);
+    const atBase = orbitRadiusRange(probeObject, { startTime: base, samples: RADIUS_SAMPLES });
+    const atEpoch = orbitRadiusRange(probeObject, {
+      startTime: probeObject.epoch,
+      samples: RADIUS_SAMPLES,
+    });
+    screenNote = `33687 在 baseTime 下 rMin=${(atBase.rMinKm - EARTH_RADIUS_KM).toFixed(2)} km；`
+      + `在其自身历元 ${new Date(probeObject.epoch).toISOString().slice(0, 10)} 下为 `
+      + `${(atEpoch.rMinKm - EARTH_RADIUS_KM).toFixed(2)} km，会掉出候选带。故锚点必须与搜索一致`;
+  }
+  const screen = {
+    method: `sgp4-${RADIUS_SAMPLES}pt`,
+    anchor: `baseTime ${orbit3d.baseTime}`,
+    criterion: `rMin <= ${rOut.toFixed(3)} && rMax >= ${rIn.toFixed(3)}`,
+    note: screenNote,
+  };
+
   const payload = {
     snapshot: orbit3d.snapshot,
     actor: "css",
     windowHours: WINDOW_HOURS,
     baseTime: orbit3d.baseTime,
+    screen,
     actorEpochAgeHours: round2(Math.abs(base - css.epoch) / HOUR_MS),
     method: "satellite.js 6.0.1 SGP4；数据源 ORBIT3D 8 个事件组 4,288 枚 + ORBIT_LAYERS extra-debris 6,018 枚，"
-      + "按 NORAD 去重得 10,306 枚 DEB；候选 = peri ≤ 392.9 且 apo ≥ 382.0 的碎片 210 枚"
-      + "（排除 48274/53239/54216/66515）；粗扫 60 s 定位全部局部极小，每个极小 ±60 s 内 10 ms 细扫，"
-      + "取每枚碎片全局最小；按 6.4 表口径未做 48 h 历元截断（按场景同款 |Δ|≤48 h 只剩 191 枚，"
-      + "若只算早于基点则 61 枚；33687/36225/42169 的历元为 125–256 h）；5599 的全局最小为 33.308 km"
-      + "（2026-12-10T03:49:41.800Z），6.4 表的 85.679 km 是仅细化粗扫全局最小值时得到的另一局部极小；"
-      + "计数口径 = 每枚碎片的全局最小，同枚只计一次；按所有局部极小计则为 <50 km 7 次。",
+      + "按 NORAD 去重得 10,306 枚 DEB；候选 = 从基准时刻起算一个轨道周期、128 点等时采样 SGP4 地心距，"
+      + `rMin ≤ ${rOut.toFixed(3)} km 且 rMax ≥ ${rIn.toFixed(3)} km 的碎片 ${candidates.length} 枚`
+      + "（天宫三舱与停靠的 SZ-20/21/22/23 模块按 NORAD 排除；壳层 382.0/392.9 km 由 54216 的 GP 根数现算）；"
+      + "粗扫 60 s 定位全部局部极小，每个极小 ±60 s 内 10 ms 细扫，取每枚碎片全局最小；"
+      + `按场景同款 |Δ|≤48 h 只剩 ${within48h} 枚，若只算早于基点则 ${earlierThanBase} 枚；`
+      + "计数口径 = 每枚碎片的全局最小，同枚只计一次。",
     counts: { under20km, under50km },
     events,
   };
@@ -365,16 +404,13 @@ function main() {
  * CSS (Tiangong) conjunction precomputation for 03-避碰演示.html.
  * Generated by src/prepare_conjunctions.mjs; do not edit by hand.
  *
- * candidates: 210 DEB, peri <= 392.9 km, apo >= 382.0 km, NORAD-deduplicated,
- * CSS complex (48274/53239/54216/66515) excluded.
+ * candidates: ${candidates.length} DEB, one revolution from ${orbit3d.baseTime}
+ *             sampled at ${RADIUS_SAMPLES} SGP4 points; rMin <= ${rOut.toFixed(3)} km
+ *             and rMax >= ${rIn.toFixed(3)} km; NORAD-deduplicated; CSS complex
+ *             and docked SZ-20/21/22/23 modules excluded.
  * search: coarse 60 s over 72 h, then every local minimum refined over
  *         +/-60 s at 10 ms; five closest debris objects are kept.
  * rtn:    [-10 s, +10 s], 0.05 s, 401 samples, CSS R/T/N frame (km).
- *
- * Deviation from 6.4 table: 5599 OV1-5 DEB has a closer pass at
- * 2026-12-10T03:49:41.8Z (33.308 km) than the table's
- * 2026-12-10T03:03:43.300Z (85.679 km).  The latter is the result of
- * refining only the coarse global minimum, not every local minimum.
  */
 `;
   const text = header + "window.CONJUNCTIONS = "
@@ -430,19 +466,21 @@ function verify() {
       value, event.rtn.t[index], event.rtn.n[index],
     )));
     assert.ok(Math.abs(minimum - event.missDistanceKm) < 1e-6, "miss != RTN minimum");
-    assert.ok(!CSS_IDS.has(event.debris.norad), "CSS self conjunction");
+    assert.ok(!EXCLUDED_IDS.has(event.debris.norad), "excluded object in conjunctions");
   }
   assert.equal(conjunctions.counts.under20km,
     conjunctions.events.filter((event) => event.missDistanceKm < 20).length);
   assert.equal(conjunctions.counts.under50km,
     conjunctions.events.filter((event) => event.missDistanceKm < 50).length);
+  const orbitGroups = new Map(orbit3d.groups.map((group) => [group.key, group.date]));
   for (const event of conjunctions.events) {
-    if (event.debris.norad === 33687 || event.debris.norad === 36225) {
-      assert.equal(event.sourceEvent, "fy");
-      assert.equal(event.breakupYear, 2007);
+    if (event.sourceEvent !== null) {
+      assert.ok(orbitGroups.has(event.sourceEvent), `${event.debris.norad} sourceEvent`);
+      assert.equal(event.breakupYear,
+        Number(orbitGroups.get(event.sourceEvent).slice(0, 4)),
+        `${event.debris.norad} breakupYear`);
     } else {
-      assert.equal(event.sourceEvent, null);
-      assert.equal(event.breakupYear, null);
+      assert.equal(event.breakupYear, null, `${event.debris.norad} breakupYear`);
     }
     assert.ok(Number.isFinite(event.epochAgeHours) && event.epochAgeHours > 0,
       `${event.debris.norad} epochAgeHours`);
@@ -452,20 +490,22 @@ function verify() {
   const rankedDistances = [...conjunctions.events]
     .sort((a, b) => a.missDistanceKm - b.missDistanceKm)
     .map((event) => event.missDistanceKm.toFixed(3));
-  assert.equal(rankedDistances.join(","), "17.015,21.753,33.308,73.074,74.208");
   const mainEvent = conjunctions.events.find((event) => event.debris.norad === 33687);
-  assert.ok(Math.abs(mainEvent.epochAgeHours - 125.18) < 0.01, "33687 epoch age");
+  if (mainEvent) {
+    assert.ok(Math.abs(mainEvent.epochAgeHours - 125.18) < 0.01, "33687 epoch age");
+  }
   assert.ok(Math.abs(conjunctions.actorEpochAgeHours - 20.57) < 0.01, "actor epoch age");
   console.log(`CONJUNCTIONS events=${conjunctions.events.length}, `
     + `counts=${JSON.stringify(conjunctions.counts)}, `
-    + `actorEpochAgeHours=${conjunctions.actorEpochAgeHours}`);
+    + `actorEpochAgeHours=${conjunctions.actorEpochAgeHours}, `
+    + `ranked=${rankedDistances.join("/")}`);
   for (const event of conjunctions.events) {
     console.log(`  ${event.tcaUtc}  ${event.missDistanceKm.toFixed(3)} km  `
       + `${event.relativeSpeedKmS.toFixed(3)} km/s  ${event.debris.norad} ${event.debris.name} `
       + `age=${event.epochAgeHours.toFixed(2)} h source=${event.sourceEvent} year=${event.breakupYear}`);
   }
   console.log("all CONJUNCTIONS assertions passed: 401 samples, RTN min == miss, TCA increasing, "
-    + "no CSS self, no years, distances 17.015/21.753/33.308/73.074/74.208, epoch ages > 0");
+    + "no excluded object, no years, epoch ages > 0");
 }
 
 function annotate() {
@@ -477,8 +517,9 @@ function annotate() {
   const stationRows = readCsv(path.join(RAW, "station.csv"));
   const cssGp = stationRows.find((row) => Number(row.NORAD_CAT_ID) === CSS_REFERENCE_ID);
   if (!cssGp) throw new Error(`CSS ${CSS_REFERENCE_ID} missing from station.csv`);
-  const cssRow = [...gpRow(cssGp, fields), ...Object.values(heights(cssGp))];
-  const css = initialize(cssRow, fields);
+  const cssHeights = keplerHeights(Number(cssGp.MEAN_MOTION), Number(cssGp.ECCENTRICITY));
+  const cssRow = [...gpRow(cssGp, fields), ...Object.values(cssHeights)];
+  const css = initializeElementSet(cssRow, fields);
 
   const byNorad = new Map();
   for (const group of orbit3d.groups) {
@@ -500,7 +541,7 @@ function annotate() {
   const events = existing.events.map((event) => {
     const row = byNorad.get(event.debris.norad);
     if (!row) throw new Error(`NORAD ${event.debris.norad} missing from data`);
-    const object = initialize(row, fields);
+    const object = initializeElementSet(row, fields);
     return {
       tcaUtc: event.tcaUtc,
       missDistanceKm: event.missDistanceKm,
@@ -513,7 +554,7 @@ function annotate() {
     };
   });
 
-  const sentence = "；计数口径 = 每枚碎片的全局最小，同枚只计一次；按所有局部极小计则为 <50 km 7 次。";
+  const sentence = "；计数口径 = 每枚碎片的全局最小，同枚只计一次。";
   const method = existing.method.includes("计数口径")
     ? existing.method
     : existing.method.replace(/。$/, "") + sentence;

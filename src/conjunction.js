@@ -132,22 +132,21 @@
       button.className = "event";
       button.dataset.norad = String(event.debris.norad);
       button.setAttribute("aria-pressed", String(event === state.event));
-      const name = document.createElement("span");
-      name.className = "event-name";
-      name.textContent = event.debris.name;
-      const norad = document.createElement("span");
-      norad.className = "event-norad";
-      norad.textContent = `NORAD ${event.debris.norad}`;
+      button.title = `${event.debris.name} · ${formatDistanceRounded(event.missDistanceKm)} · TCA ${formatTca(event.tcaUtc)} · ${sourceLabelCard(event)}`;
+      button.setAttribute(
+        "aria-label",
+        `${event.debris.name}，NORAD ${event.debris.norad}，最近距离 ${formatDistanceRounded(event.missDistanceKm)}，TCA ${formatTca(event.tcaUtc)}，${sourceLabelCard(event)}`
+      );
       const miss = document.createElement("span");
       miss.className = "event-miss";
       miss.textContent = formatDistanceRounded(event.missDistanceKm);
+      const norad = document.createElement("span");
+      norad.className = "event-norad";
+      norad.textContent = String(event.debris.norad);
       const tca = document.createElement("span");
       tca.className = "event-tca";
-      tca.textContent = formatTca(event.tcaUtc);
-      const source = document.createElement("span");
-      source.className = "event-source";
-      source.textContent = sourceLabelCard(event);
-      button.append(name, norad, miss, tca, source);
+      tca.textContent = formatTcaShort(event.tcaUtc);
+      button.append(miss, norad, tca);
       button.addEventListener("click", () => selectEvent(event));
       box.append(button);
     }
@@ -195,11 +194,11 @@
     let precision;
     if (event.debris.norad === 33687) {
       precision = ageHours !== null
-        ? `约 ${Math.round(event.missDistanceKm)} km，模型值；这块碎片的根数已有 ${Math.round(ageHours / 24)} 天龄，沿迹误差不可忽略。`
+        ? `约 ${Math.round(event.missDistanceKm)} km，模型值；这块碎片的根数已有 ${Math.round(ageHours / 24)} 天龄。2026-12-09 用新根数复核同类目标：5 天外推的沿迹误差约 170 km（≈22 秒相位），所以 17 km 是量级、不是精确值。这块碎片至今没有更新的根数，无法复核。`
         : `约 ${Math.round(event.missDistanceKm)} km，模型值；这块碎片的根数龄未知，沿迹误差不可忽略。`;
     } else if (event.debris.norad === 40507) {
       const gap = Number.isFinite(tcaHours) && ageHours !== null ? ageHours - tcaHours : null;
-      precision = `约 ${Math.round(event.missDistanceKm)} km，模型值；${gap !== null ? `TCA 比根数历元早 ${gap.toFixed(2)} h，` : ""}传播跨度不到半天，拖曳敏感度只有 0.2 km——这一端几乎无误差。`;
+      precision = `约 ${Math.round(event.missDistanceKm)} km，模型值；${gap !== null ? `TCA 比根数历元早 ${gap.toFixed(2)} h，` : ""}传播跨度不到半天，拖曳敏感度只有 0.2 km——2026-12-09 用新根数复核，距离只差 1.5 km。`;
     } else if (event.debris.norad === 5599) {
       const spanDays = Number.isFinite(tcaHours) && ageHours !== null ? (tcaHours + ageHours) / 24 : null;
       precision = `约 ${Math.round(event.missDistanceKm)} km，模型值；${ageHours !== null ? `历元龄 ${ageHours.toFixed(2)} h，` : ""}${Number.isFinite(tcaHours) ? `但 TCA 在 baseTime + ${tcaHours.toFixed(1)} h，` : ""}${spanDays !== null ? `实际传播 ${spanDays.toFixed(2)} 天，` : ""}BSTAR = 0.0130，同样带误差。`;
@@ -396,6 +395,12 @@
     const note = byId("sensitivity-note");
     const minusHalf = minDistance(event, shiftKm(-0.5)).distance - base.distance;
     const plusHalf = minDistance(event, shiftKm(0.5)).distance - base.distance;
+    const relativeSpeed = Number(event.relativeSpeedKmS);
+    const passSeconds = relativeSpeed > 0 ? base.distance / relativeSpeed : 0;
+    const speedNote =
+      passSeconds > 0
+        ? `错开时刻改变的是沿迹相位，由天宫沿迹速度 7.7 km/s 决定；约 ${passSeconds.toFixed(1)} 秒那个数用的是相对速度 ${relativeSpeed.toFixed(1)} km/s。`
+        : `错开时刻改变的是沿迹相位，由天宫沿迹速度 7.7 km/s 决定。`;
     if (event.debris.norad === 33687) {
       let best = { seconds: 0, distance: Infinity };
       for (let seconds = -SHIFT_LIMIT; seconds <= SHIFT_LIMIT + 1e-9; seconds += SHIFT_STEP) {
@@ -404,12 +409,14 @@
       }
       note.textContent =
         `时机差半秒就是公里级：±0.5 s 让最近距离变化 ${signed(minusHalf)} / ${signed(plusHalf)} km；` +
-        `全窗口最好只能到 ${best.distance.toFixed(1)} km（δt ≈ ${signed(best.seconds)} s），压不到 5 km 以下` +
-        `——沿迹平移消不掉径向 / 法向分量。`;
+        `全窗口最好只能到约 ${best.distance.toFixed(1)} km（δt ≈ ${signed(best.seconds)} s），压不到 5 km 以下` +
+        `——沿迹平移消不掉径向 / 法向分量。` +
+        speedNote;
     } else {
       note.textContent =
         `时机差半秒就是公里级：±0.5 s 让最近距离变化 ${signed(minusHalf)} / ${signed(plusHalf)} km。` +
-        `沿迹平移只能改变沿迹分量，消不掉径向 / 法向分量。`;
+        `沿迹平移只能改变沿迹分量，消不掉径向 / 法向分量。` +
+        speedNote;
     }
   }
 

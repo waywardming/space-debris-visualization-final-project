@@ -4,6 +4,10 @@
 
 结论姿态：**不能乐观，但不必过度焦虑。** 这两半各有四条依据，见下节；它们说的是两件不同时间尺度上的事，不能混成一句。
 
+## 视频生成代码
+
+《三百九十公里之上》叙事版的生成代码位于 [video/narrative](video/narrative/)。[build.py](video/narrative/build.py) 负责合成 MP4，[render.py](video/narrative/render.py) 负责分镜与字幕画面，[voice.py](video/narrative/voice.py) 负责普通话旁白，[cues.json](video/narrative/cues.json) 保存口播稿与时间。 [运行说明](video/narrative/README.md)
+
 ---
 
 ## 1. 结论与它的支撑

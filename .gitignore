@@ -9,3 +9,4 @@ Thumbs.db
 
 # 中间产物（checkpoint / 事件清单 / 审计，可用脚本重新生成）
 scratch/
+/video/narrative/output/

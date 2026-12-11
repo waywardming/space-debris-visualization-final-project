@@ -308,15 +308,22 @@ export function create(host, options = {}) {
   const bCutLines = [];
 
   /**
-   * 切面上的半圆弧：phiDeg 是切面方位角，theta 从 -90° 到 +90°。
-   * 边界线要画在切面上（而不是赤道平面上），这样正对切口时七个高度
-   * 才是一圈圈同心圆；赤道面上的圆从切口方向看会退化成一条线。
+   * 环上的半圆弧：phiDeg 是切面方位角，theta 从 -90° 到 +90°。
+   *
+   * 七条边界线的环平面 = 赤道面（y = 0），与最外面那圈环带同一平面，所以
+   * 它们是一组同心、同平面的环。u 与 w 都是水平向量：u 指向切口方向、
+   * w = u × ŷ 是同一平面内与它垂直的方向；两者张成 y = 0。
+   *
+   * 注意：相机仰角只有 14°，所以赤道面上的圆会被压成扁椭圆。这是刻意的
+   * ——环必须跟数据盘（GEO/MEO 点构成的扁平带）在同一平面上，才不会读成
+   * “立起来的、与数据面垂直的另一套圈”。
    */
   function bFaceArcPoints(radius, phiDeg, segments) {
     const phi = deg(phiDeg);
     const u = new THREE.Vector3(-Math.cos(phi), 0, Math.sin(phi));
-    const v = new THREE.Vector3(0, 1, 0);
-    const offset = new THREE.Vector3(Math.sin(phi), 0, Math.cos(phi)).multiplyScalar(0.002);
+    const w = new THREE.Vector3(Math.sin(phi), 0, Math.cos(phi));
+    // 偏移沿环平面法线（+Y），避免与点云/地球切面 z-fighting。
+    const offset = new THREE.Vector3(0, 0.002, 0);
     const count = Math.max(12, segments || 96);
     const points = [];
     for (let i = 0; i <= count; i += 1) {
@@ -325,7 +332,7 @@ export function create(host, options = {}) {
         u
           .clone()
           .multiplyScalar(Math.cos(theta) * radius)
-          .addScaledVector(v, Math.sin(theta) * radius)
+          .addScaledVector(w, Math.sin(theta) * radius)
           .add(offset)
       );
     }
@@ -631,11 +638,13 @@ export function create(host, options = {}) {
   function applyBSelection() {
     for (const view of bPointViews.values()) {
       const full = !selectedKey || view.key === selectedKey;
-      view.material.uniforms.uOpacity.value = full ? 1 : 0.2;
+      // 选中层不再顶到 1.0：全部点数时层内点互相叠加，1.0 会把中心糊成白斑。
+      // 未选中层从 0.2 提到 0.5，保证"其余层还在"这件事看得见，但仍是背景。
+      view.material.uniforms.uOpacity.value = full ? 0.95 : 0.38;
     }
     for (const boundary of bBoundaryViews) {
       const on = !selectedKey || boundary.layers.includes(selectedKey);
-      boundary.material.opacity = selectedKey ? (on ? 0.82 : 0.17) : 0.55;
+      boundary.material.opacity = selectedKey ? (on ? 0.9 : 0.3) : 0.7;
     }
     requestRender();
   }

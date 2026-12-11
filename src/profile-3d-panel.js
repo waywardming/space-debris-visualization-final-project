@@ -962,6 +962,43 @@
     if (row) selectLayer(row.dataset.shell);
   });
 
+  /**
+   * 点了 B 画布空白处 = 取消选中，六层全部恢复常态。
+   * B 上可以拖动旋转视角，所以必须把「拖拽」和「点击」分开：
+   * 位移 < 5 px 且按下到抬起 < 400 ms 才算点击，否则一次旋转就会把选择清掉。
+   */
+  function clearSelection() {
+    if (!state.selected) return;
+    state.selected = null;
+    if (controller) controller.setSelected(null);
+    updateLabelSelection();
+  }
+
+  if (globeEl) {
+    let downAt = null;
+    globeEl.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      downAt = { x: event.clientX, y: event.clientY, t: Date.now(), prev: state.selected };
+    });
+    globeEl.addEventListener("pointerup", (event) => {
+      if (!downAt || event.button !== 0) return;
+      const dx = event.clientX - downAt.x;
+      const dy = event.clientY - downAt.y;
+      const quick = Date.now() - downAt.t < 400;
+      const still = Math.hypot(dx, dy) < 5;
+      const prev = downAt.prev;
+      downAt = null;
+      if (!quick || !still) return;
+      if (event.target.closest("button, .p3d-hud, .p3d-labels")) return;
+      if (state.view !== "b") return;
+      // 放到微任务之后再判断：如果这一下点中了某个层，控制器会先把 state.selected
+      // 改成新层，这里就不能再清空（否则「点层选中」会被自己立刻取消）。
+      setTimeout(() => {
+        if (state.selected === prev && state.selected) clearSelection();
+      }, 0);
+    });
+  }
+
   if (resetEl) {
     resetEl.addEventListener("click", () => {
       if (controller) controller.resetView();

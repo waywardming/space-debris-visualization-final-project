@@ -160,8 +160,10 @@
   /* ---------- DOM ---------- */
   var metricGroup = $('sim-metric-group');
   var scenarioGroup = $('sim-scenario-group');
-  var range = $('sim-year-range');
-  var yearOut = $('sim-year-output');
+  var yearControls = [
+    { input: $('sim-year-range'), output: $('sim-year-output') },
+    { input: $('sim-3d-year-range'), output: $('sim-3d-year-output') }
+  ];
   var readout = $('sim-readout');
 
   METRICS.forEach(function (m) {
@@ -373,12 +375,24 @@
     draw();
   }
 
+  function syncYearControls() {
+    var year = String(state.year);
+    yearControls.forEach(function (control) {
+      if (control.input) {
+        control.input.value = year;
+        control.input.setAttribute('aria-valuetext', year + ' 年');
+      }
+      if (control.output && control.output.textContent !== year) {
+        control.output.textContent = year;
+      }
+    });
+  }
+
   function setYear(year, silent) {
     year = Math.round(year);
     if (YEARS.indexOf(year) < 0) return;
     state.year = year;
-    if (range) range.value = String(year);
-    if (yearOut) yearOut.textContent = String(year);
+    syncYearControls();
     renderReadout();
     if (!silent) scheduleUrl();
     draw();
@@ -444,13 +458,13 @@
     }
   });
 
-  if (range) {
-    range.min = String(FIRST);
-    range.max = String(LAST);
-    range.value = String(state.year);
-    range.addEventListener('input', function () { setYear(Number(range.value)); });
-  }
-  if (yearOut) yearOut.textContent = String(state.year);
+  yearControls.forEach(function (control) {
+    if (!control.input) return;
+    control.input.min = String(FIRST);
+    control.input.max = String(LAST);
+    control.input.addEventListener('input', function () { setYear(Number(control.input.value)); });
+  });
+  syncYearControls();
 
   /* ---------- 画布 ---------- */
   var FONT_MONO = '10px "Cascadia Mono", Consolas, "Courier New", monospace';
@@ -984,60 +998,8 @@
 
   /* ---------- 页面上的静态读数 ---------- */
   function fillPage() {
-    var leo = DATA.series['leo-debris'];
-    var conj = DATA.series['station-conj-20km'];
-    var conj50 = DATA.series['station-conj-50km'];
-    var last = N - 1;
-    var annual = 365 * 24 / 72;
-
-    if (leo) {
-      var obs = leo.trend[SPLIT];
-      setText('sim-c-obs-leo', fmtInt(obs));
-      setText('sim-c-trend-obs', fmtInt(obs));
-      setText('sim-c-freeze-leo', fmtInt(leo.freeze[last]));
-      setText('sim-c-trend-leo', fmtInt(leo.trend[last]));
-      setText('sim-c-expand-leo', fmtInt(leo.expand[last]));
-      var drop = obs > 0 ? Math.round((1 - leo.freeze[last] / obs) * 100) : 0;
-      setText('sim-c-freeze-drop', '约 ' + drop + '%');
-      setText('sim-c-freeze-drop2', '−' + drop + '%');
-      var delta = leo.trend[last] > 0 ? Math.round((leo.expand[last] / leo.trend[last] - 1) * 100) : 0;
-      setText('sim-c-expand-delta', '约 ' + delta + '%');
-      setText('sim-c-expand-delta2', '约 ' + delta + '%');
-      var vsObs = obs > 0 ? Math.round((leo.expand[last] / obs - 1) * 100) : 0;
-      setText('sim-c-expand-vs-obs', '约 ' + vsObs + '%');
-    }
-
-    if (conj) {
-      ['freeze', 'trend', 'expand'].forEach(function (key) {
-        var value = conj[key][last];
-        setText('sim-c-' + key + '-conj', fmtDec(value, 2));
-        setText('sim-c-' + key + '-annual', fmtInt(value * annual));
-      });
-      setText('sim-c-obs-20', fmtAnchor(conj.trend[SPLIT]));
-    }
-    if (conj50) setText('sim-c-obs-50', fmtAnchor(conj50.trend[SPLIT]));
-    setText('sim-c-annual-factor', annual.toFixed(1));
-
-    var paramsData = DATA.parameters || {};
-    var launch = paramsData.launchPerYear ? paramsData.launchPerYear.trend : null;
-    var breakup = paramsData.breakupPerYear ? paramsData.breakupPerYear.trend : null;
-    var fragments = paramsData.fragmentsPerBreakup ? paramsData.fragmentsPerBreakup.trend : null;
-    if (typeof launch === 'number' && typeof breakup === 'number' && typeof fragments === 'number') {
-      var injection = launch + breakup * fragments;
-      if (injection > 0) setText('sim-c-launch-share', '约 ' + Math.round(launch / injection * 100) + '%');
-    }
-
     var l6 = DATA.series['layer-L6'];
     if (l6 && l6.trend) setText('sim-zero-l6', fmtInt(l6.trend[SPLIT]));
-
-    var l2Debris = DATA.series['layer-L2'];
-    var l2Payload = DATA.series['l2-payloads'];
-    if (l2Debris && l2Payload && l2Debris.trend && l2Payload.trend) {
-      setText('sim-c-l2-debris-2026', fmtInt(l2Debris.trend[SPLIT]));
-      setText('sim-c-l2-debris-2056', fmtInt(l2Debris.trend[last]));
-      setText('sim-c-l2-payload-2026', fmtInt(l2Payload.trend[SPLIT]));
-      setText('sim-c-l2-payload-2056', fmtInt(l2Payload.trend[last]));
-    }
 
     var payloadRate = payloadDecayRate();
     setText('sim-method-payload-decay', payloadRate === null ? '—' : fmtDec(payloadRate * 100, 2));

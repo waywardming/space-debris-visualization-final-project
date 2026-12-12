@@ -26,7 +26,6 @@
         <a href="02-三维图谱.html">三维图谱</a>
         <span class="nav-current" aria-current="page">未来模拟</span>
       </nav>
-      <a class="quiet" href="#sim-conclusion">直接看结论 <span aria-hidden="true">↓</span></a>
     </div>
   </header>
 
@@ -34,7 +33,7 @@
     <div class="chain-bar" aria-label="章节过渡">
       <span class="chain-prev" title="上一章">三维图谱</span>
       <span class="chain-now" title="本页回答">推演：以后会怎样</span>
-      <a class="chain-next" href="#sim-conclusion" title="下一问">结论与可操作建议</a>
+      <a class="chain-next" href="#sim-3d">三维推演 ↓</a>
     </div>
 
     <header class="sim-head">
@@ -92,44 +91,20 @@
       </p>
     </section>
 
-    <div id="sim-3d" class="sim-panel sim-3d">
+    <section id="sim-3d" class="sim-panel sim-3d" aria-labelledby="sim-3d-title">
       <div class="sim-section-head">
-        <h2>三维推演点云</h2>
+        <h2 id="sim-3d-title">三维推演点云</h2>
         <span class="sim-badge">推演 · 非观测</span>
       </div>
       <p class="sim-3d-facts" id="sim-3d-facts">—</p>
-    </div>
-
-    <section id="sim-conclusion" class="sim-panel sim-conclusion" aria-labelledby="sim-conclusion-title">
-      <div class="sim-section-head">
-        <h2 id="sim-conclusion-title">结论与可操作建议</h2>
-        <span class="sim-badge">推演 · 非观测</span>
+      <div class="sim-scrub">
+        <label for="sim-3d-year-range">年份 <output id="sim-3d-year-output" class="mono" for="sim-3d-year-range">2026</output></label>
+        <div class="sim-scrub-track">
+          <input id="sim-3d-year-range" type="range" min="2015" max="2056" step="1" value="2026"
+            aria-label="三维推演年份，2015 到 2056">
+          <div class="sim-ticks mono"><span style="--at:0.0">2015</span><span style="--at:0.2683">2026</span><span style="--at:0.6098">2040</span><span style="--at:1.0">2056</span></div>
+        </div>
       </div>
-      <p class="sim-conclusion-obs">2026 观测锚点：LEO 碎片 <b class="mono" id="sim-c-obs-leo">—</b> 枚；天宫 72 h 内 <span class="mono">&lt;20 km</span> <b class="mono" id="sim-c-obs-20">—</b> 次、<span class="mono">&lt;50 km</span> <b class="mono" id="sim-c-obs-50">—</b> 次（<b>碎片口径</b>；把编目载荷一起算进来是 10 个物体、16 个物体）。</p>
-
-      <div class="sim-case-list">
-        <article class="sim-case" style="--c:#8fe8e0">
-          <h3><i aria-hidden="true"></i>不新增碎裂</h3>
-          <p class="sim-case-figure"><strong class="mono" id="sim-c-freeze-leo">—</strong><span>枚 LEO 碎片 · 2056</span></p>
-          <p>若碎裂事件率归零、发射与再入照旧，则 2056 年 LEO 碎片比 2026 年观测少<b id="sim-c-freeze-drop">—</b>；天宫 72 h 内 &lt;20 km 交会 <b class="mono" id="sim-c-freeze-conj">—</b> 次，年化约 <b class="mono" id="sim-c-freeze-annual">—</b> 次。</p>
-        </article>
-        <article class="sim-case" style="--c:#f7c473">
-          <h3><i aria-hidden="true"></i>维持现状</h3>
-          <p class="sim-case-figure"><strong class="mono" id="sim-c-trend-leo">—</strong><span>枚 LEO 碎片 · 2056</span></p>
-          <p>若碎裂与发射维持 2015–2026 的节奏，则 2056 年 LEO 碎片与 2026 年的 <b class="mono" id="sim-c-trend-obs">—</b> 枚基本持平；天宫 72 h 内 &lt;20 km 交会 <b class="mono" id="sim-c-trend-conj">—</b> 次，年化约 <b class="mono" id="sim-c-trend-annual">—</b> 次。</p>
-        </article>
-        <article class="sim-case" style="--c:#b5a5ff">
-          <h3><i aria-hidden="true"></i>星座继续扩张</h3>
-          <p class="sim-case-figure"><strong class="mono" id="sim-c-expand-leo">—</strong><span>枚 LEO 碎片 · 2056</span></p>
-          <p>若发射带来的碎片翻倍、碎裂率不变，则 2056 年只比维持现状多 <b id="sim-c-expand-delta">—</b>；天宫 72 h 内 &lt;20 km 交会 <b class="mono" id="sim-c-expand-conj">—</b> 次，年化约 <b class="mono" id="sim-c-expand-annual">—</b> 次。</p>
-        </article>
-      </div>
-
-      <p class="sim-conclusion-judgment"><strong>可控变量是碎裂事件。</strong>在这一模型下，停止碎裂可让三十年少约三分之二（<span class="mono" id="sim-c-freeze-drop2">—</span>）；发射翻倍只比维持现状多<span class="mono" id="sim-c-expand-delta2">—</span>（比 2026 年观测多<span class="mono" id="sim-c-expand-vs-obs">—</span>）；发射活动带来的碎片只占年注入<span class="mono" id="sim-c-launch-share">—</span>。</p>
-      <p class="sim-conclusion-shift">同一层（400–600 km）里，维持现状下碎片三十年内只从 <b class="mono" id="sim-c-l2-debris-2026">—</b> 动到 <b class="mono" id="sim-c-l2-debris-2056">—</b>，载荷却从 <b class="mono" id="sim-c-l2-payload-2026">—</b> 涨到 <b class="mono" id="sim-c-l2-payload-2056">—</b>：碎片总量没怎么变，构成变了。</p>
-      <p class="sim-conclusion-debt"><strong>但有些账已经付过了。</strong>600–900 km 这一层有 <b class="mono">6,198</b> 枚碎片——那里的阻力小到几百年也掉不下来，其中约三分之一来自 2007 年那一次试验，最近两批是 2022 和 2024 年两次上面级解体。所以「持平」说的是<b>账本平了</b>，不是天空干净了。</p>
-      <p class="sim-conclusion-limit"><strong>但这个模型答不了「会不会失控」。</strong>它的汇项对存量是线性的，方程里没有碰撞项，所以在任何参数下都不会出现碰撞级联。ESA 的 DELTA-4 用碰撞核（∝ N²）得到的结论正好相反：即使今天完全停止发射，LEO 碎片仍可能继续增长；按当前行为外推则是碰撞率指数上升（ESA Space Environment Report, Issue 10.1, §7.2）。<strong>两个结论不矛盾——问的是两个问题。</strong>本页的「碰撞项 N²」页签把这句话变成可算的阈值：β 超过 β_c = r²/(4I) ≈ 1.16×10⁻⁶ 后不存在平衡点；β 由物理量标定后跨在临界线附近（σ≈6–8 m² 为其界线），但 σ 只有 2–10 m² 的假设区间，所以那一页给的是区间结论，不是单值预测。</p>
-      <p class="sim-conclusion-note">三个 2056 年读数都是模型中心值，不是区间；再入率换一个统计窗口，维持现状情景会成倍变化。72 h 交会按 ×<span class="mono" id="sim-c-annual-factor">—</span> 线性年化，不是逐窗口统计，泊松相对误差本身就有 ±70%–100%。</p>
     </section>
 
     <details class="sim-panel sim-method">

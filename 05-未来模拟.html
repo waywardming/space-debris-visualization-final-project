@@ -10,10 +10,9 @@
   <link rel="stylesheet" href="src/project.css">
   <link rel="stylesheet" href="src/sim.css">
   <script defer src="data/SIM_FUTURE.js"></script>
-  <script defer src="data/CONJ_RATE.js"></script>
+  <script defer src="data/SIM_COLLISION.js"></script>
   <script defer src="src/sim.js"></script>
   <script defer src="src/sim-scale.js"></script>
-  <script defer src="src/sim-rate.js"></script>
   <script defer src="src/orbit3d-sim.bundle.js"></script>
 </head>
 <body>
@@ -54,7 +53,7 @@
       </div>
       <canvas class="sim-scale-canvas" id="sim-scale-chart" width="1120" height="110" role="img"
         aria-label="1 毫米到 10 米的对数尺寸标尺。大于约 10 厘米为可编目区，约 5 到 10 厘米为边界模糊的渐变区，小于约 5 厘米为编目外区；神舟二十号舷窗裂纹的撞击碎片初步判断不到 1 毫米，位于 1 毫米刻度之外。">对数尺寸标尺：1 mm 到 10 m；可编目 / 边界模糊 / 编目外三段。</canvas>
-      <p class="sim-scale-caption">标尺为<b>对数刻度</b>，段宽不代表数量。编目覆盖低轨中大于<b>约 5–10 cm</b> 的物体（GEO 为 30 cm–1 m），这是量级范围，不是单一硬边界；更小的碎片大多不在编目里，也就无法进入上一页那张交会图。</p>
+      <p class="sim-scale-caption">标尺为<b>对数刻度</b>，段宽不代表数量。编目覆盖低轨中大于<b>约 5–10 cm</b> 的物体（GEO 为 30 cm–1 m），这是量级范围，不是单一硬边界；更小的碎片大多不在编目里，也就无法进入任何交会计数。</p>
       <p class="sim-scale-bridge">编目里的数得清，编目外的数不清——只能推演。</p>
     </section>
 
@@ -82,7 +81,7 @@
         <div class="sim-scrub-track">
           <input id="sim-year-range" type="range" min="2015" max="2056" step="1" value="2026"
             aria-label="选择年份，2015 到 2056">
-          <div class="sim-ticks mono"><span>2015</span><span>2026</span><span>2040</span><span>2056</span></div>
+          <div class="sim-ticks mono"><span style="--at:0.0">2015</span><span style="--at:0.2683">2026</span><span style="--at:0.6098">2040</span><span style="--at:1.0">2056</span></div>
         </div>
       </div>
 
@@ -96,48 +95,18 @@
 
     <div id="sim-3d" class="sim-panel sim-3d">
       <div class="sim-section-head">
-        <h2>三维推演壳层</h2>
+        <h2>三维推演点云</h2>
         <span class="sim-badge">推演 · 非观测</span>
       </div>
       <p class="sim-3d-facts" id="sim-3d-facts">—</p>
     </div>
-
-    <section class="sim-rate" id="sim-rate" aria-labelledby="sim-rate-title">
-      <div class="sim-rate-head">
-        <h2 class="sim-rate-title" id="sim-rate-title">会靠多近：72 小时与 30 天的实测计数</h2>
-        <p class="sim-rate-sub" id="sim-rate-sub">穿越天宫高度带的 486 个候选；每枚物体只计一次最近点。</p>
-      </div>
-      <div class="sim-rate-figure">
-        <canvas class="sim-rate-canvas" id="sim-rate-chart" width="1120" height="230" role="img"
-          aria-label="对数坐标图：72 小时与 30 天窗口的实测交会计数随阈值 d 的变化，以及各自的幂律拟合；另有 d² 参考线和两条翻倍读数。">对数坐标图：72 小时与 30 天窗口的实测交会计数随阈值 d 的变化，以及各自的幂律拟合；另有 d² 参考线和两条翻倍读数。</canvas>
-        <p class="sim-rate-fallback" id="sim-rate-fallback" hidden>实测计数数据没有加载成功，这张图不可用。请确认 data/CONJ_RATE.js 可访问。</p>
-        <div class="sim-rate-legend" id="sim-rate-legend">
-          <span class="sim-rate-legend-item"><i class="sim-rate-dot is-h72"></i>实测 72 h</span>
-          <span class="sim-rate-legend-item"><i class="sim-rate-dot is-d30"></i>实测 30 d</span>
-          <span class="sim-rate-legend-item"><i class="sim-rate-line is-fit"></i>实测标度 d^1.3</span>
-          <span class="sim-rate-legend-item"><i class="sim-rate-line is-ref"></i>d² 参考</span>
-          <span class="sim-rate-legend-item sim-rate-legend-fut"><i class="sim-rate-fut-mark"></i>推演 ×1.0 / ×2.0</span>
-          <span class="sim-rate-doubling" id="sim-rate-doubling">
-            <span class="sim-badge sim-rate-badge">推演 · 非观测</span>
-            <span class="sim-rate-doubling-lines" id="sim-rate-doubling-lines">
-              <span class="sim-rate-doubling-line"><b>× 1.0</b> 只 400–600 km 层翻倍（该层 f = 0）</span>
-              <span class="sim-rate-doubling-line"><b>× 2.0</b> 全 LEO 载荷同比例翻倍</span>
-            </span>
-          </span>
-        </div>
-      </div>
-      <div class="sim-rate-captions" id="sim-rate-captions">
-        <p id="sim-rate-caption-1">实测计数按 <span class="mono">d^1.3</span> 增长（72 h 拟合 1.24、30 d 拟合 1.35），明显慢于 <span class="mono">d²</span>。</p>
-        <p id="sim-rate-caption-2">贡献主体是与天宫同高度的近圆载荷：<b class="mono">72</b> 枚的<b>平均轨道</b>整条落在 <span class="mono">382–392.9 km</span> 内，与天宫几乎是同一条轨道面，最近距离由沿迹相位而非截面积决定。（按瞬时地心距算只剩 <b class="mono">2</b> 枚能把整圈装进这 10.9 km 的壳层——壳层比 J2 的每圈摆动还薄，所以这个口径不是判据。）这是计数增长慢于 <span class="mono">d²</span> 的原因。</p>
-      </div>
-    </section>
 
     <section id="sim-conclusion" class="sim-panel sim-conclusion" aria-labelledby="sim-conclusion-title">
       <div class="sim-section-head">
         <h2 id="sim-conclusion-title">结论与可操作建议</h2>
         <span class="sim-badge">推演 · 非观测</span>
       </div>
-      <p class="sim-conclusion-obs">2026 观测锚点：LEO 碎片 <b class="mono" id="sim-c-obs-leo">—</b> 枚；天宫 72 h 内 <span class="mono">&lt;20 km</span> <b class="mono" id="sim-c-obs-20">—</b> 次、<span class="mono">&lt;50 km</span> <b class="mono" id="sim-c-obs-50">—</b> 次（<b>碎片口径</b>；把编目载荷一起算进来是 10 个物体、16 个物体，见下方交会图）。</p>
+      <p class="sim-conclusion-obs">2026 观测锚点：LEO 碎片 <b class="mono" id="sim-c-obs-leo">—</b> 枚；天宫 72 h 内 <span class="mono">&lt;20 km</span> <b class="mono" id="sim-c-obs-20">—</b> 次、<span class="mono">&lt;50 km</span> <b class="mono" id="sim-c-obs-50">—</b> 次（<b>碎片口径</b>；把编目载荷一起算进来是 10 个物体、16 个物体）。</p>
 
       <div class="sim-case-list">
         <article class="sim-case" style="--c:#8fe8e0">
@@ -160,7 +129,7 @@
       <p class="sim-conclusion-judgment"><strong>可控变量是碎裂事件。</strong>在这一模型下，停止碎裂可让三十年少约三分之二（<span class="mono" id="sim-c-freeze-drop2">—</span>）；发射翻倍只比维持现状多<span class="mono" id="sim-c-expand-delta2">—</span>（比 2026 年观测多<span class="mono" id="sim-c-expand-vs-obs">—</span>）；发射活动带来的碎片只占年注入<span class="mono" id="sim-c-launch-share">—</span>。</p>
       <p class="sim-conclusion-shift">同一层（400–600 km）里，维持现状下碎片三十年内只从 <b class="mono" id="sim-c-l2-debris-2026">—</b> 动到 <b class="mono" id="sim-c-l2-debris-2056">—</b>，载荷却从 <b class="mono" id="sim-c-l2-payload-2026">—</b> 涨到 <b class="mono" id="sim-c-l2-payload-2056">—</b>：碎片总量没怎么变，构成变了。</p>
       <p class="sim-conclusion-debt"><strong>但有些账已经付过了。</strong>600–900 km 这一层有 <b class="mono">6,198</b> 枚碎片——那里的阻力小到几百年也掉不下来，其中约三分之一来自 2007 年那一次试验，最近两批是 2022 和 2024 年两次上面级解体。所以「持平」说的是<b>账本平了</b>，不是天空干净了。</p>
-      <p class="sim-conclusion-limit"><strong>但这个模型答不了「会不会失控」。</strong>它的汇项对存量是线性的，方程里没有碰撞项，所以在任何参数下都不会出现碰撞级联。ESA 的 DELTA-4 用碰撞核（∝ N²）得到的结论正好相反：即使今天完全停止发射，LEO 碎片仍可能继续增长；按当前行为外推则是碰撞率指数上升（ESA Space Environment Report, Issue 10.1, §7.2）。<strong>两个结论不矛盾——问的是两个问题。</strong></p>
+      <p class="sim-conclusion-limit"><strong>但这个模型答不了「会不会失控」。</strong>它的汇项对存量是线性的，方程里没有碰撞项，所以在任何参数下都不会出现碰撞级联。ESA 的 DELTA-4 用碰撞核（∝ N²）得到的结论正好相反：即使今天完全停止发射，LEO 碎片仍可能继续增长；按当前行为外推则是碰撞率指数上升（ESA Space Environment Report, Issue 10.1, §7.2）。<strong>两个结论不矛盾——问的是两个问题。</strong>本页的「碰撞项 N²」页签把这句话变成可算的阈值：β 超过 β_c = r²/(4I) ≈ 1.16×10⁻⁶ 后不存在平衡点；β 由物理量标定后跨在临界线附近（σ≈6–8 m² 为其界线），但 σ 只有 2–10 m² 的假设区间，所以那一页给的是区间结论，不是单值预测。</p>
       <p class="sim-conclusion-note">三个 2056 年读数都是模型中心值，不是区间；再入率换一个统计窗口，维持现状情景会成倍变化。72 h 交会按 ×<span class="mono" id="sim-c-annual-factor">—</span> 线性年化，不是逐窗口统计，泊松相对误差本身就有 ±70%–100%。</p>
     </section>
 
@@ -176,6 +145,7 @@
           <li><strong>六层构成固定为 2026 年份额。</strong>高轨两层只随碎裂增加，不受发射翻倍影响；交会次数与 100–400 km 碎片数按线性比例外推，不是碰撞概率模型。</li>
           <li><strong>没有碰撞项，所以本模型答不了「会不会失稳」。</strong>汇项对存量是线性的（− k·N），在任何参数下都不会出现碰撞级联。ESA 的 DELTA-4 用碰撞核（∝ N²）得到的结论相反：即使今天完全停止发射，LEO 碎片仍可能继续增长；按当前行为外推则是碰撞率指数上升（ESA Space Environment Report, Issue 10.1, §7.2）。两者不矛盾，问的是两个问题——本页只回答「按现在的收支，存量会停在哪儿」。</li>
           <li><strong>载荷与碎片同构，但不算碎片。</strong>载荷按同一套一阶储量模型外推（注入 = 载荷入轨数、衰减 = 载荷再入率 <span class="mono" id="sim-method-payload-decay">—</span>%/年），2026 锚点 <span class="mono" id="sim-method-payload-anchor">—</span> 来自集合 A；载荷不是「碎片」，也不是「垃圾」。</li>
+          <li><strong>第五个页签是物理标定的碰撞项情景，不是模型升级。</strong>它把 ESA DELTA-4 那类模型的核心机制摘成一阶项 β·N·(N+P)，接到同一个质量平衡上；β 由 (K/2)·σ·v_rel/V_shell 算出：v_rel 是第 4 章实测的相对速度中位数，K 是每次灾难性碰撞的可编目碎片数（六团云实测 684–3,587），V_shell 是 100–2,000 km 壳层体积，唯一的自由假设是 σ = 2–10 m²。图上只画中位档 (σ,K) = (5,2000)，2–10 m² 的区间值写在读数第三行；临界线 β/β_c = 1 落在 σ≈6 m²，所以「会不会失控」是区间结论，不是单值。β_c = r²/(4I) 只作归一化。</li>
         </ul>
         <p class="sim-method-foot">数据文件 <span class="mono" id="sim-method-version">—</span> · 生成于 <span class="mono" id="sim-method-generated">—</span> · 锚点快照 <span class="mono" id="sim-method-snapshot">—</span>。</p>
       </div>

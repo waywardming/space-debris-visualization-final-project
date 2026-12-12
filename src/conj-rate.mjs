@@ -1,5 +1,7 @@
 /*
- * Single writer for data/CONJ_RATE.js (read by src/sim-rate.js on page 05).
+ * Single writer for data/CONJ_RATE.js (rendered by src/sim-rate.js).  The 05 page no
+ * longer mounts that panel — the data file and the renderer are kept as the record of
+ * the 486-candidate / 幂律 run, but nothing on the site loads them.
  *
  * Every preparation script that produces one of the inputs calls writeConjRate()
  * at the end.  The builder always reads the same artifacts, so the file is

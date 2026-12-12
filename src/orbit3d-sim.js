@@ -1,6 +1,6 @@
-/* 第 5 章 · 三维推演壳层（05-未来模拟.html 的 #sim-3d）
-   壳层 = SIM_FUTURE 的 layer-L1…L6；透明度 = 该层计数 ÷ 2026 基准（线性）。
-   点云 = 2026 观测快照的全部编目碎片，与壳层同屏但视觉可分（点 vs 半透明面）。
+/* 第 5 章 · 三维推演点云（05-未来模拟.html 的 #sim-3d）
+   点云 = 每一层按 SIM_FUTURE 的该年该情景计数取点；超出 2026 快照存量的部分沿迹合成。
+   环 = 层界（L3–L6 全览显示，L1–L2 由「LEO 近景」补出）。
    只读 window.SIM_FUTURE 与页面上已有的年份 / 情景控件，不改 src/sim.js。 */
 import { EQUATOR_KM, earthAngle, initialize, stateAt, sunDirection } from "./orbit3d-model.js";
 import { createOrbitScene, tint } from "./orbit3d-scene.js";
@@ -28,19 +28,36 @@ const ANCHOR = (() => {
   return YEARS.includes(year) ? year : (YEARS.includes(2026) ? 2026 : YEARS[YEARS.length - 1]);
 })();
 const ANCHOR_INDEX = YEARS.indexOf(ANCHOR);
-const BASE_OPACITY = 0.5;
 const BAR_MAX = 2.8;
 const NEUTRAL = "#b8c7d7";
+const RING_SAMPLES = 144;
 
 const range = byId("sim-year-range");
 const yearOutput = byId("sim-year-output");
 const scenarioGroup = byId("sim-scenario-group");
 const status = { stage: null, canvas: null, legend: null, readout: null, tip: null, hint: null, note: null };
-const view = { cut: true, cloud: true, shells: true, tint: false, leo: false };
+const view = { cloud: true, bounds: true, tint: false, leo: false };
 let scene = null;
 let samples = [];
 let hoverKey = null;
 let pending = 0;
+
+// Fixed-seed PRNG: the same 2026 sample is displaced by the same amount on every visit.
+function mulberry32(seed) {
+  let state = seed;
+  function random() {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), state | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  }
+  random.reset = () => { state = seed; };
+  return random;
+}
+
+function layerTarget(layer, yearIndex, scenario) {
+  return Math.max(0, Math.round(DATA.series[layer.key]?.[scenario]?.[yearIndex] ?? 0));
+}
 
 function readState() {
   const year = Number(range?.value);
@@ -63,20 +80,19 @@ function buildStage() {
   const stage = document.createElement("div");
   stage.className = "sim-3d-stage";
   stage.innerHTML = '<canvas class="sim-3d-canvas" role="img"'
-    + ' aria-label="六层碎片壳层的三维推演视图：半透明壳的透明度等于该层碎片数除以 2026 基准"></canvas>'
+    + ' aria-label="六层碎片推演的三维视图：每层的点数等于该年该情景的推演计数；四条虚线环标出 900、2,000、21,000、40,000 km 的层界，LEO 近景时补出 400、600 km 两条。"></canvas>'
     + '<div class="sim-3d-top"><span class="sim-badge">推演 · 非观测</span>'
     + '<p class="sim-3d-readout" id="sim-3d-readout">—</p></div>'
     + '<div class="sim-3d-tools" role="group" aria-label="三维视图开关">'
-    + '<button type="button" data-act="cut" aria-pressed="true">剖切 90°</button>'
     + '<button type="button" data-act="cloud" aria-pressed="true">观测点云</button>'
-    + '<button type="button" data-act="shells" aria-pressed="true">推演壳层</button>'
+    + '<button type="button" data-act="bounds" aria-pressed="true">界限环</button>'
     + '<button type="button" data-act="tint" aria-pressed="false">点云按层着色</button>'
     + '<button type="button" data-act="leo" aria-pressed="false">LEO 近景</button>'
     + '<button type="button" data-act="reset">重置视角</button></div>'
-    + '<ul class="sim-3d-legend" id="sim-3d-legend" aria-label="六层壳层读数"></ul>'
+    + '<ul class="sim-3d-legend" id="sim-3d-legend" aria-label="六层界限环读数"></ul>'
     + '<p class="sim-3d-hint" id="sim-3d-hint"></p>'
     + '<div class="sim-3d-tip" id="sim-3d-tip" hidden></div>'
-    + '<p class="sim-3d-status" id="sim-3d-status">正在载入 2026 观测点云…</p>';
+    + `<p class="sim-3d-status" id="sim-3d-status">正在载入 ${ANCHOR} 观测快照…</p>`;
   panel.append(stage);
   status.stage = stage;
   status.canvas = stage.querySelector("canvas");
@@ -134,18 +150,11 @@ function apply() {
     + (leoValue != null && leoBase
       ? `<span>LEO 碎片 <b class="mono">${count(leoValue)}</b> · ${ANCHOR} 基准 ${count(leoBase)} · ${formatDelta(leoValue / leoBase)}</span>`
       : "");
-  status.legendNote.textContent = `透明度 = 该层碎片数 ÷ ${ANCHOR} 基准（线性）· 条形竖线 = 基准`
-    + (view.leo ? " · LEO 近景下 L5 / L6 已压暗" : "");
+  status.legendNote.textContent = `点 = 该层该年计数 ÷ ${ANCHOR} 基准 · 条形竖线 = 基准 · 环 = 层界（全览 4 条，近景 6 条）`;
   if (!scene) return;
-  const opacity = {};
-  for (const layer of LAYERS) {
-    let value = BASE_OPACITY * layer.ratio;
-    if (hoverKey) value = hoverKey === layer.key ? value * 1.7 + 0.08 : value * 0.5;
-    // LEO 近景里镜头在 L5 / L6 壳内部，两层的剖面会糊满背景；把它们压暗，让 L1–L4 读得清。
-    if (view.leo && layer.inner >= 2000) value *= 0.28;
-    opacity[layer.key] = view.shells ? Math.min(0.92, Math.max(0.05, value)) : 0;
-  }
-  scene.updateShells(opacity);
+  scene.setBoundsVisible(view.bounds);
+  scene.setBoundsDetail(view.leo);
+  writeCloud();
 }
 
 function schedule() {
@@ -156,6 +165,7 @@ function schedule() {
 function setHover(key) {
   if (hoverKey === key) return;
   hoverKey = key;
+  scene?.setBoundsFocus(key);
   schedule();
 }
 
@@ -164,8 +174,8 @@ function hideTip() {
   status.canvas.style.cursor = "";
 }
 
-function showTip(layer, radius, x, y) {
-  status.tip.textContent = `${layer.code} · ${layer.range} · ${count(layer.value)} 枚 · ×${layer.ratio.toFixed(2)} · 剖面半径 ${count((radius - 1) * EQUATOR_KM)} km`;
+function showTip(layer, x, y) {
+  status.tip.textContent = `${layer.code} · ${layer.range} · ${count(layer.value)} 枚 · ×${layer.ratio.toFixed(2)}`;
   status.tip.hidden = false;
   const { width, height } = scene.size();
   const flipX = x + 14 + 330 > width, flipY = y + 14 + 30 > height;
@@ -173,9 +183,50 @@ function showTip(layer, radius, x, y) {
   status.canvas.style.cursor = "crosshair";
 }
 
+function composeCloud(yearIndex, scenario) {
+  const list = [];
+  for (const layer of LAYERS) {
+    const avail = layer.avail || 0;
+    if (!avail) continue;
+    const target = layerTarget(layer, yearIndex, scenario);
+    if (target <= avail) {
+      for (let i = 0; i < target; i++) list.push(layer.points[layer.order[i]]);
+      continue;
+    }
+    for (let i = 0; i < avail; i++) list.push(layer.points[layer.order[i]]);
+    layer.random.reset();
+    for (let j = 0; j < target - avail; j++) {
+      const source = layer.points[layer.order[j % avail]];
+      const { velocity, speed } = source.state;
+      const distance = (8 + 82 * layer.random()) / EQUATOR_KM;
+      const scale = speed > 0 ? distance / speed : 0;
+      list.push({
+        object: source.object,
+        state: source.state,
+        offset: [velocity.x * scale, velocity.z * scale, -velocity.y * scale],
+      });
+    }
+  }
+  return list;
+}
+
+function countSynthetic(yearIndex, scenario) {
+  let total = 0;
+  for (const layer of LAYERS) total += Math.max(0, layerTarget(layer, yearIndex, scenario) - (layer.avail || 0));
+  return total;
+}
+
 function writeCloud() {
   if (!scene) return;
-  scene.writePoints(view.cloud ? samples : [], null, false);
+  const { year, scenario } = readState();
+  const index = YEARS.indexOf(year);
+  const list = composeCloud(index, scenario);
+  const drawn = view.cloud ? list : [];
+  scene.writePoints(drawn, null, false);
+  status.canvas.dataset.points = String(drawn.length);
+  const synthetic = countSynthetic(index, scenario);
+  status.hint.textContent = `点 = 该层该年计数（位置取自 ${ANCHOR} 快照）· 环 = 层界 · 拖动旋转 · 滚动缩放 · 悬停环读层 · 「LEO 近景」补出 400 / 600 km`
+    + (synthetic ? ` · 其中 ${count(synthetic)} 枚为同层点沿迹位移 ≤ 90 km 合成（非观测）` : "");
 }
 
 function tintCloud() {
@@ -203,7 +254,37 @@ function homeView() {
   scene.setZoomRange(0.35, scene.halfShort() / 0.24);
   scene.lookFrom({ x: Math.cos(angle), y: Math.sin(angle), z: 0.42 });
   scene.orientEarth(earthAngle(time), sunDirection(time));
-  return Math.atan2(-Math.sin(angle), Math.cos(angle));
+}
+
+// Capacity covers the densest scenario-year combination across all six layers.
+function cloudCapacity() {
+  const scenarios = SCENARIOS.length ? SCENARIOS.map((item) => item.key) : Object.keys(DATA.series[LAYERS[0].key] || {});
+  let max = 0;
+  for (const scenario of scenarios) {
+    for (let index = 0; index < YEARS.length; index++) {
+      let total = 0;
+      for (const layer of LAYERS) total += layerTarget(layer, index, scenario);
+      max = Math.max(max, total);
+    }
+  }
+  return max + 1;
+}
+
+// The visible ring nearest to the cursor, within 16 px.
+function pickRing(x, y) {
+  if (!scene || !view.bounds) return null;
+  let best = null;
+  for (const layer of LAYERS) {
+    if (layer.detail === "leo" && !view.leo) continue;
+    const radius = 1 + layer.outer / EQUATOR_KM;
+    for (let i = 0; i < RING_SAMPLES; i++) {
+      const angle = Math.PI * 2 * i / RING_SAMPLES;
+      const point = scene.projectScene([radius * Math.cos(angle), 0, radius * Math.sin(angle)]);
+      const distance = Math.hypot(point.x - x, point.y - y);
+      if (!best || distance < best.distance) best = { key: layer.key, distance };
+    }
+  }
+  return best && best.distance <= 16 ? best.key : null;
 }
 
 function loadScript(src) {
@@ -240,27 +321,48 @@ async function buildScene() {
     object.layer = layerOf(row[13]);
     samples.push({ object, state });
   }
-  scene = createOrbitScene(status.canvas, window.ORBIT_EARTH, samples.length + 1, () => {});
-  const azimuth = homeView();
-  scene.writeShells(LAYERS.map((layer) => ({
-    key: layer.key, inner: 1 + layer.inner / EQUATOR_KM, outer: 1 + layer.outer / EQUATOR_KM, color: layer.color,
-  })), { start: azimuth - Math.PI / 4, cut: view.cut });
+  LAYERS.forEach((layer, index) => {
+    layer.points = [];
+    layer.avail = 0;
+    layer.detail = layer.outer >= 900 ? "overview" : "leo";
+    layer.random = mulberry32(2026 + index * 7919);
+    layer.order = [];
+  });
+  for (const sample of samples) sample.object.layer?.points.push(sample);
+  for (const layer of LAYERS) {
+    layer.avail = layer.points.length;
+    layer.order = layer.points.map((_, index) => index);
+    for (let i = layer.order.length - 1; i > 0; i--) {
+      const j = Math.floor(layer.random() * (i + 1));
+      [layer.order[i], layer.order[j]] = [layer.order[j], layer.order[i]];
+    }
+  }
+  scene = createOrbitScene(status.canvas, window.ORBIT_EARTH, cloudCapacity(), () => {});
+  homeView();
+  scene.writeBounds(LAYERS.map((layer) => ({
+    key: layer.key,
+    radius: 1 + layer.outer / EQUATOR_KM,
+    color: layer.color,
+    detail: layer.detail,
+  })));
+  scene.setBoundsDetail(view.leo);
+  scene.setBoundsVisible(view.bounds);
+  scene.setBoundsFocus(hoverKey);
   tintCloud();
   apply();
   status.note.hidden = true;
-  status.hint.textContent = `点 = ${ANCHOR} 观测碎片 ${count(samples.length)} 枚（${payload.snapshot} 快照）· 壳 = 所选年份 × 情景的推演层 · 拖动旋转 · 滚动缩放 · 悬停剖面读层 · 「LEO 近景」看 L1–L4`;
   status.canvas.addEventListener("pointermove", (event) => {
     const bounds = status.canvas.getBoundingClientRect();
     const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
-    const hit = scene.pickShell(x, y);
-    const layer = hit && LAYERS.find((item) => item.key === hit.key);
+    const key = pickRing(x, y);
+    const layer = key && LAYERS.find((item) => item.key === key);
     if (!layer) {
       hideTip();
       setHover(null);
       return;
     }
     setHover(layer.key);
-    showTip(layer, hit.radius, x, y);
+    showTip(layer, x, y);
   });
   status.canvas.addEventListener("pointerleave", () => {
     hideTip();
@@ -277,6 +379,7 @@ function initControls() {
       view.leo = false;
       status.stage.querySelector('[data-act="leo"]').setAttribute("aria-pressed", "false");
       if (scene) {
+        scene.setBoundsDetail(false);
         homeView();
         zoomTo(false);
         apply();
@@ -286,14 +389,15 @@ function initControls() {
     view[action] = !view[action];
     button.setAttribute("aria-pressed", String(view[action]));
     if (!scene) return;
-    if (action === "cut") {
-      scene.setShellCut(view.cut);
-      if (!view.cut) hideTip();
-    }
-    if (action === "cloud") writeCloud();
-    if (action === "tint") tintCloud();
-    if (action === "shells") apply();
-    if (action === "leo") {
+    if (action === "cloud") {
+      schedule();
+    } else if (action === "tint") {
+      tintCloud();
+    } else if (action === "bounds") {
+      scene.setBoundsVisible(view.bounds);
+      apply();
+    } else if (action === "leo") {
+      scene.setBoundsDetail(view.leo);
       zoomTo(view.leo);
       apply();
     }

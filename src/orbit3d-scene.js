@@ -132,43 +132,6 @@ function createLights() {
   };
 }
 
-function shellMaterial(color) {
-  return new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      uColor: { value: new THREE.Color(color) },
-      uOpacity: { value: 0 },
-      uCutA: { value: new THREE.Vector3(0, 0, 1) },
-      uCutB: { value: new THREE.Vector3(1, 0, 0) },
-      uCut: { value: 0 },
-    },
-    vertexShader: `
-      varying vec3 viewNormal;
-      varying vec3 localPosition;
-      void main() {
-        localPosition = position;
-        viewNormal = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: `
-      uniform vec3 uColor;
-      uniform float uOpacity;
-      uniform vec3 uCutA;
-      uniform vec3 uCutB;
-      uniform float uCut;
-      varying vec3 viewNormal;
-      varying vec3 localPosition;
-      void main() {
-        if (uCut > 0.5 && dot(localPosition, uCutA) > 0.0 && dot(localPosition, uCutB) > 0.0) discard;
-        float rim = pow(1.0 - abs(normalize(viewNormal).z), 2.4);
-        gl_FragColor = vec4(uColor, uOpacity * (0.06 + 0.94 * rim));
-        #include <colorspace_fragment>
-      }`,
-  });
-}
-
 function lineFrom(points, { color, opacity = 0.4, dashed = false, order = 1 }) {
   const geometry = new THREE.BufferGeometry().setFromPoints(points.map((point) => new THREE.Vector3(...point)));
   const material = dashed
@@ -214,18 +177,19 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
   let modelFade = 0;
   let fadeToken = 0;
   let flyToken = 0;
-  let shells = [];
-  let shellOpacity = {};
-  const wedge = { start: 0, enabled: false };
+  let bounds = [];
+  let boundsVisible = true;
+  let boundsLeo = false;
+  let boundsFocus = null;
   const sun = new THREE.Vector3(-0.63, 0.45, 0.69);
   const reference = new THREE.Group();
   const planes = new THREE.Group();
-  const shellGroup = new THREE.Group();
+  const boundsGroup = new THREE.Group();
   const earth = createEarth(texture, requestRender);
   const swarm = dots(capacity, renderer.getPixelRatio());
   const light = createAtmosphere();
   const lights = createLights();
-  scene.add(earth, light, reference, planes, shellGroup, swarm, lights.ambient, lights.sun, lights.bounce);
+  scene.add(earth, light, reference, planes, boundsGroup, swarm, lights.ambient, lights.sun, lights.bounce);
   controls.addEventListener("change", requestRender);
 
   function requestRender() {
@@ -354,8 +318,9 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
 
   function writePoints(samples, selected, emphasize) {
     const { position, aTint, aSize } = swarm.geometry.attributes;
-    samples.forEach(({ object, state }, index) => {
-      position.setXYZ(index, ...sceneCoordinates(state.position));
+    samples.forEach(({ object, state, offset }, index) => {
+      const [x, y, z] = sceneCoordinates(state.position);
+      position.setXYZ(index, x + (offset?.[0] ?? 0), y + (offset?.[1] ?? 0), z + (offset?.[2] ?? 0));
       const color = object.group.tint;
       aTint.setXYZ(index, color.r, color.g, color.b);
       const size = emphasize ? 5.5 : samples.length > 14000 ? 3.0 : samples.length > 5000 ? 3.45 : 3.8;
@@ -388,92 +353,49 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
     requestRender();
   }
 
-  function wedgeNormals() {
-    const a = wedge.start;
-    return {
-      uCutA: new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)),
-      uCutB: new THREE.Vector3(Math.sin(a + Math.PI / 2), 0, -Math.cos(a + Math.PI / 2)),
-    };
-  }
-
-  function cutOutline(radius) {
-    const points = [];
-    const steps = 180;
-    const span = wedge.enabled ? Math.PI * 1.5 : Math.PI * 2;
-    for (let i = 0; i <= steps; i++) {
-      const angle = wedge.start + span * i / steps;
-      points.push([radius * Math.cos(angle), 0, radius * Math.sin(angle)]);
-    }
-    return points;
-  }
-
-  function cutArcs(radius) {
-    const arcs = [];
-    for (const angle of [wedge.start, wedge.start + Math.PI / 2]) {
-      const points = [];
-      for (let i = 0; i <= 72; i++) {
-        const t = -Math.PI / 2 + Math.PI * i / 72;
-        points.push([radius * Math.cos(t) * Math.cos(angle), radius * Math.sin(t), radius * Math.cos(t) * Math.sin(angle)]);
-      }
-      arcs.push(points);
-    }
-    return arcs;
-  }
-
-  // One entry per layer: { key, inner, outer, color }. Opacity is pushed later through updateShells.
-  function writeShells(specs, { start = 0, cut = false } = {}) {
-    clearGroup(shellGroup);
-    wedge.start = start;
-    wedge.enabled = cut;
-    shellOpacity = {};
-    shells = specs.map((spec) => {
-      const surfaces = [shellMaterial(spec.color), shellMaterial(spec.color)];
-      const outer = new THREE.Mesh(new THREE.SphereGeometry(spec.outer, 96, 48), surfaces[0]);
-      const inner = new THREE.Mesh(new THREE.SphereGeometry(spec.inner, 96, 48), surfaces[1]);
-      outer.renderOrder = inner.renderOrder = 2;
-      const faceMaterial = new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
-      const faces = [wedge.start, wedge.start + Math.PI / 2].map((angle) => {
-        const face = new THREE.Mesh(new THREE.RingGeometry(spec.inner, spec.outer, 72, 1, -Math.PI / 2, Math.PI), faceMaterial);
-        face.rotation.y = -angle;
-        face.renderOrder = 2.2;
-        face.userData.key = spec.key;
-        return face;
-      });
-      const outline = new THREE.Group();
-      outline.add(lineFrom(cutOutline(spec.outer), { color: spec.color, opacity: 0.55, dashed: true, order: 2.4 }));
-      for (const arc of cutArcs(spec.outer)) outline.add(lineFrom(arc, { color: spec.color, opacity: 0.55, dashed: true, order: 2.4 }));
-      shellGroup.add(inner, outer, ...faces, outline);
-      return { key: spec.key, surfaces, faceMaterial, faces, outline };
-    });
-    applyShellState();
-  }
-
-  function applyShellState() {
-    const normals = wedgeNormals();
-    for (const shell of shells) {
-      const opacity = Math.max(0, shellOpacity[shell.key] ?? 0);
-      const visible = opacity > 0.004;
-      for (const surface of shell.surfaces) {
-        surface.uniforms.uOpacity.value = opacity;
-        surface.uniforms.uCut.value = wedge.enabled ? 1 : 0;
-        surface.uniforms.uCutA.value.copy(normals.uCutA);
-        surface.uniforms.uCutB.value.copy(normals.uCutB);
-      }
-      shell.faceMaterial.opacity = Math.min(0.92, opacity * 0.72);
-      shell.faces[0].visible = shell.faces[1].visible = visible && wedge.enabled;
-      shell.outline.visible = visible;
+  // Layer boundaries: one dashed equator ring per layer. Depth testing stays on so a ring
+  // behind the planet is hidden by the earth; renderOrder sits above the point cloud.
+  function applyBoundsState() {
+    for (const bound of bounds) {
+      const visible = boundsVisible && (bound.detail === "overview" || boundsLeo);
+      bound.equator.visible = visible;
+      if (bound.halo) bound.halo.visible = visible;
+      bound.equator.material.opacity = boundsFocus == null ? 0.95 : bound.key === boundsFocus ? 1 : 0.55;
     }
     requestRender();
   }
 
-  function updateShells(opacityByKey) {
-    shellOpacity = { ...opacityByKey };
-    applyShellState();
+  function writeBounds(specs) {
+    clearGroup(boundsGroup);
+    bounds = specs.map((spec) => {
+      const equatorPoints = [];
+      for (let i = 0; i <= 192; i++) {
+        const angle = Math.PI * 2 * i / 192;
+        equatorPoints.push([spec.radius * Math.cos(angle), 0, spec.radius * Math.sin(angle)]);
+      }
+      // renderOrder 必须高于点云的 3：点云 depthWrite=false，环要压在点云之上才读得出来。
+      // 深色底衬先铺一条实线，彩色虚线压在上面，低轨那团白点云里也咬得住。
+      const halo = lineFrom(equatorPoints, { color: "#05070d", opacity: 0.8, order: 3.5 });
+      const equator = lineFrom(equatorPoints, { color: spec.color, opacity: 0.95, dashed: true, order: 3.6 });
+      boundsGroup.add(halo, equator);
+      return { key: spec.key, detail: spec.detail, equator, halo };
+    });
+    applyBoundsState();
   }
 
-  function setShellCut(enabled) {
-    wedge.enabled = enabled;
-    applyShellState();
+  function setBoundsDetail(leo) {
+    boundsLeo = Boolean(leo);
+    applyBoundsState();
+  }
+
+  function setBoundsVisible(on) {
+    boundsVisible = Boolean(on);
+    applyBoundsState();
+  }
+
+  function setBoundsFocus(key) {
+    boundsFocus = key ?? null;
+    applyBoundsState();
   }
 
   function project(point) {
@@ -484,16 +406,6 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
   function projectScene(vector) {
     const projected = new THREE.Vector3(...vector).project(camera);
     return { x: (projected.x + 1) * width / 2, y: (1 - projected.y) * height / 2, depth: projected.z };
-  }
-
-  // Which cut face is under the cursor, and at what radius (Earth radii): the 05 page reads the layer off it.
-  function pickShell(x, y) {
-    if (!wedge.enabled || !shells.length) return null;
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(new THREE.Vector2((x / width) * 2 - 1, -(y / height) * 2 + 1), camera);
-    const hits = raycaster.intersectObjects(shells.flatMap((shell) => shell.faces), false);
-    if (!hits.length) return null;
-    return { key: hits[0].object.userData.key, radius: hits[0].point.length() };
   }
 
   function unobstructed(point) {
@@ -597,8 +509,8 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas.parentElement);
   return {
-    writePoints, writeTracks, writeRings, writeModels, updateModelFrame, setModelFade, warmModels, pickShell,
-    writeShells, updateShells, setShellCut,
+    writePoints, writeTracks, writeRings, writeModels, updateModelFrame, setModelFade, warmModels,
+    writeBounds, setBoundsDetail, setBoundsVisible, setBoundsFocus,
     project, projectScene, unobstructed, requestRender, zoom, rotate, flyTo, applyView, setZoomRange,
     viewHalfHeight, worldPerPixel, size: () => ({ width, height }),
     halfShort: () => halfShort,

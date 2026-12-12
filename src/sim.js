@@ -1,6 +1,6 @@
 /* 第 5 章 · 未来模拟（05-未来模拟.html）
-   只读 window.SIM_FUTURE：本页所有数字都由数据文件算出，不在这里手写序列值。
-   绘图用 2D canvas；三维壳层由前端方接入 #sim-3d。 */
+   读 window.SIM_FUTURE 与 window.SIM_COLLISION：本页所有数字都由数据文件算出，不在这里手写序列值。
+   绘图用 2D canvas；三维推演点云由前端方接入 #sim-3d。 */
 (function () {
   'use strict';
 
@@ -55,6 +55,47 @@
     return group[scn];
   }
 
+  /* 碰撞项情景：β 由 (K/2)·σ·v_rel/V_shell 物理标定，σ 取 2–10 m² 的假设区间。
+     数据文件存低/中/高三档（cases.low/mid/high），每档各有 stop/keep 两条曲线；
+     渲染层不做递推：模型只在 src/prepare_collision.mjs 里实现一次。 */
+  var COLLISION_COLORS = { stop: '#8fe8e0', keep: '#f7c473' };
+  /* 生成端在 1e8 截断：截断后的数只说明方程发散，不能当读数报。 */
+  var COLL_CLAMP = 1e8;
+  function fmtCollEnd(value) {
+    return value >= COLL_CLAMP * 0.999 ? '≥1×10⁸' : fmtInt(value);
+  }
+  var COLLISION_LABELS = {
+    stop: '停止注入（新发射不再产生碎片）',
+    keep: '维持注入'
+  };
+
+  /* 只做数据搬运：三档的 ratio 与 31 年序列都来自 window.SIM_COLLISION。 */
+  function collisionAtBeta() {
+    var coll = window.SIM_COLLISION;
+    if (!coll || !coll.cases) return null;
+    var levels = ['low', 'mid', 'high'];
+    for (var i = 0; i < levels.length; i++) {
+      var item = coll.cases[levels[i]];
+      if (!item || !Array.isArray(item.stop) || !Array.isArray(item.keep)) return null;
+    }
+    return { coll: coll, low: coll.cases.low, mid: coll.cases.mid, high: coll.cases.high };
+  }
+
+  function collisionSeries(model) {
+    var obs = DATA.series['leo-debris'] && DATA.series['leo-debris'].trend;
+    if (!obs || !model) return null;
+    var data = obs.slice(0, SPLIT + 1).concat(model.slice(1));
+    return data.length === N ? data : null;
+  }
+
+  function fmtBetaC(value) {
+    var exp = Math.floor(Math.log10(value));
+    var mantissa = value / Math.pow(10, exp);
+    var sup = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+    var exponent = String(exp).split('').map(function (ch) { return sup[ch] || ch; }).join('');
+    return mantissa.toFixed(3) + '×10' + exponent;
+  }
+
   /* 载荷再入率不写死在页面里：利用「expand 的载荷注入是 trend 的 2 倍」从序列反解。
      P(2027) = P(2026) × (1 − r) + L；两情景相减得 L，再回代求 r（本数据约 6.11%/年）。 */
   function payloadDecayRate() {
@@ -78,11 +119,13 @@
     { key: 'leo-debris', label: 'LEO 碎片总量（<2,000 km）', short: 'LEO 碎片总量', unit: '个', decimals: 0, mode: 'scenario' },
     { key: 'station-conj-20km', label: '天宫 72 h 内 <20 km 交会', short: '72 h <20 km', unit: '次 / 72 h', decimals: 2, mode: 'scenario' },
     { key: 'layers', label: '六层碎片数 L1–L6', short: '六层 L1–L6', unit: '个', decimals: 0, mode: 'layers' },
-    { key: 'compare', label: '碎片 vs 载荷（<2,000 km）', short: '碎片 vs 载荷', unit: '枚', decimals: 0, mode: 'compare' }
+    { key: 'compare', label: '碎片 vs 载荷（<2,000 km）', short: '碎片 vs 载荷', unit: '枚', decimals: 0, mode: 'compare' },
+    { key: 'collision', label: 'LEO 碎片 · 带碰撞项 N²（情景假设）', short: '碰撞项 N²', unit: '枚', decimals: 0, mode: 'collision' }
   ].filter(function (m) {
     if (m.mode === 'compare') {
       return !!(DATA.series['leo-debris'] && DATA.series['leo-payloads']);
     }
+    if (m.mode === 'collision') return !!window.SIM_COLLISION;
     return m.mode !== 'scenario' || !!DATA.series[m.key];
   });
 
@@ -155,11 +198,33 @@
     }
   }
 
+  /* 碰撞项视图的六条线由三档情景给出：情景按钮不参与分线，视觉上置灰并禁用指针。 */
+  function syncModeChrome() {
+    var isCollision = metricByKey(state.metric).mode === 'collision';
+    if (scenarioGroup) {
+      if (isCollision) {
+        scenarioGroup.classList.add('is-inert');
+        scenarioGroup.setAttribute('aria-disabled', 'true');
+      } else {
+        scenarioGroup.classList.remove('is-inert');
+        scenarioGroup.removeAttribute('aria-disabled');
+      }
+    }
+  }
+
   function buildLegend() {
     var box = $('sim-legend-scenarios');
     if (!box) return;
     var m = metricByKey(state.metric);
-    if (m.mode === 'layers') {
+    if (m.mode === 'collision') {
+      box.innerHTML = [
+        { key: 'stop', label: '停止注入', color: COLLISION_COLORS.stop },
+        { key: 'keep', label: '维持现状注入', color: COLLISION_COLORS.keep }
+      ].map(function (line) {
+        return '<span class="sim-key" style="--c:' + line.color + '"><i aria-hidden="true"></i>' + esc(line.label) + '</span>';
+      }).join('');
+      setText('sim-legend-note', 'β = (K/2)·σ·v_rel/V_shell；v_rel 与 K 为实测，σ 取 2–10 m² 假设区间的中位（5 m²）；区间端点值见下方读数');
+    } else if (m.mode === 'layers') {
       box.innerHTML = LAYERS.map(function (l) {
         return '<span class="sim-key" style="--c:' + l.color + '"><i aria-hidden="true"></i>' + esc(l.code) + '</span>';
       }).join('');
@@ -189,6 +254,45 @@
     var idx = YEARS.indexOf(state.year);
     var isObs = idx <= SPLIT;
     var html = '';
+    if (m.mode === 'collision') {
+      var coll = collisionAtBeta();
+      if (!coll) {
+        readout.innerHTML = '<p class="sim-readout-note">缺少碰撞项情景数据，读数不可用。</p>';
+        return;
+      }
+      var endIdx = coll.mid.stop.length - 1;
+      var collParams = coll.coll.params || {};
+      var caseParams = collParams.cases || {};
+      var lowP = caseParams.low || {};
+      var midP = caseParams.mid || {};
+      var highP = caseParams.high || {};
+      var lowStop = coll.low.stop[endIdx];
+      var highStop = coll.high.stop[endIdx];
+      var lowKeep = coll.low.keep[endIdx];
+      var highKeep = coll.high.keep[endIdx];
+      var midStop = coll.mid.stop[endIdx];
+      var midKeep = coll.mid.keep[endIdx];
+      var ratioText = function (item) {
+        var value = Number(item.ratio);
+        return isFinite(value) ? value.toFixed(3) : '—';
+      };
+      var betaC = collParams.betaC ? fmtBetaC(collParams.betaC) : '—';
+      /* 相对 2026 锚点的变化：超过 10 倍就报倍数，避免 +49250% 那种噪音。 */
+      var n0 = Number(collParams.anchorN) || 0;
+      var pct = function (value) {
+        if (value >= COLL_CLAMP * 0.999) return '已截断';
+        if (!(n0 > 0)) return '';
+        var ratio = value / n0;
+        if (ratio >= 10) return '较 ' + ANCHOR + ' ×' + Math.round(ratio) + ' 倍';
+        var p = Math.round((ratio - 1) * 100);
+        return '较 ' + ANCHOR + ' ' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%';
+      };
+      html = '<p class="sim-beta-line">β/β_c = <b class="mono">' + ratioText(midP) + '</b>（σ=' + fmtAnchor(midP.sigma) + ' m²、K=' + fmtInt(midP.K) + '）· ' + LAST + ' 年：停止注入 <b class="mono">' + fmtCollEnd(midStop) + '</b> 枚（' + pct(midStop) + '） · 维持注入 <b class="mono">' + fmtCollEnd(midKeep) + '</b> 枚（' + pct(midKeep) + '）</p>' +
+        '<p class="sim-beta-rule">β = (K/2)·σ·v_rel/V_shell：v_rel 与 K 是实测，σ 是本页的假设区间 2–10 m²，图上取中位 σ=' + fmtAnchor(midP.sigma) + ' m²。β_c = r²/(4I) ≈ ' + betaC + ' 是碎片口径解析阈值。</p>' +
+        '<p class="sim-readout-note">σ 取 2–10 m² 时 β/β_c 在 ' + ratioText(lowP) + '–' + ratioText(highP) + ' 之间，' + LAST + ' 年停注 ' + fmtCollEnd(lowStop) + '–' + fmtCollEnd(highStop) + ' 枚、维持 ' + fmtCollEnd(lowKeep) + '–' + fmtCollEnd(highKeep) + ' 枚；临界线 β/β_c = 1 落在 σ ≈ 6 m²，落在区间中部——「会不会失控」是区间结论，图上只画中位档。</p>';
+      readout.innerHTML = html;
+      return;
+    }
     if (m.mode === 'compare') {
       var l2Debris = seriesOf('layer-L2', state.scenario);
       var l2Payload = seriesOf('l2-payloads', state.scenario);
@@ -253,6 +357,7 @@
     if (state.metric === key) return;
     state.metric = key;
     syncPressed();
+    syncModeChrome();
     buildLegend();
     renderReadout();
     draw();
@@ -389,6 +494,19 @@
         return data ? { key: line.key, label: line.label, color: line.color, data: data } : null;
       }).filter(Boolean);
     }
+    if (m.mode === 'collision') {
+      var coll = collisionAtBeta();
+      if (!coll) return [];
+      var midKeep = collisionSeries(coll.mid.keep);
+      var midStop = collisionSeries(coll.mid.stop);
+      if (!midKeep || !midStop) return [];
+      /* 只画中位档：σ=5 m²、K=2,000（β/β_c≈0.83）。低/高三档留在数据文件里作审计，
+         区间值写进读数第二行，不再上屏，避免六条线互相压。 */
+      return [
+        { key: 'keep', label: COLLISION_LABELS.keep, color: COLLISION_COLORS.keep, data: midKeep },
+        { key: 'stop', label: COLLISION_LABELS.stop, color: COLLISION_COLORS.stop, data: midStop }
+      ];
+    }
     return SCN.map(function (s) {
       var data = seriesOf(m.key, s.key);
       return data ? { key: s.key, label: s.label, color: s.color, data: data } : null;
@@ -413,6 +531,61 @@
     var step = niceStep(target / 4);
     if (!isFinite(step) || step <= 0) step = 1;
     return { max: Math.ceil(target / step) * step, step: step };
+  }
+
+  /* 仅碰撞项视图用倍数轴：g(v) = log10(v / N0)，N0 = params.anchorN（2026 锚点）。
+     起点 g = 0 固定落在 1/4 高度：gBottom = −0.25S、gTop = 0.75S；
+     S 取包住六条线全部点的最小值，再加 8% 余量。其它视图继续走 buildScale 的线性轴。 */
+  function buildRatioScale(lines) {
+    var coll = window.SIM_COLLISION;
+    var n0 = coll && coll.params ? Number(coll.params.anchorN) : NaN;
+    if (!(n0 > 0)) n0 = 1;
+    var gMin = 0;
+    var gMax = 0;
+    lines.forEach(function (line) {
+      for (var i = 0; i < line.data.length; i++) {
+        var v = line.data[i];
+        if (!(v > 0) || !isFinite(v)) continue;
+        var gv = Math.log10(v / n0);
+        if (gv < gMin) gMin = gv;
+        if (gv > gMax) gMax = gv;
+      }
+    });
+    var span = 1.08 * Math.max((0 - gMin) / 0.25, (gMax - 0) / 0.75);
+    if (!(span > 0) || !isFinite(span)) span = 1;
+    return { n0: n0, bottom: -0.25 * span, top: 0.75 * span, span: span };
+  }
+
+  function ratioTickLabel(k) {
+    if (k === 0) return '×1';
+    var value = Math.pow(2, k);
+    return '×' + (k > 0 ? value : Number(value.toFixed(3)));
+  }
+
+  /* 刻度候选为 2 的整数次幂（×0.125 … ×64），只留落在 [bottom, top] 里的。
+     相邻标签屏幕距离不足 34px 时从 ×1 向两侧按步长 2 抽稀；×1 永不删除。 */
+  function ratioTicks(scale, Y) {
+    var ticks = [];
+    for (var k = -3; k <= 6; k++) {
+      var gv = k * Math.log10(2);
+      if (gv < scale.bottom || gv > scale.top) continue;
+      ticks.push({ k: k, y: Y(Math.pow(2, k) * scale.n0) });
+    }
+    var one = -1;
+    for (var i = 0; i < ticks.length; i++) if (ticks[i].k === 0) one = i;
+    if (one < 0) return ticks;
+    var step = 1;
+    var kept = ticks;
+    while (step <= 64) {
+      kept = ticks.filter(function (tick, index) { return Math.abs(index - one) % step === 0; });
+      var ok = true;
+      for (var j = 1; j < kept.length; j++) {
+        if (Math.abs(kept[j].y - kept[j - 1].y) < 34) { ok = false; break; }
+      }
+      if (ok) break;
+      step *= 2;
+    }
+    return kept;
   }
 
   function fmtAxis(value, step) {
@@ -446,24 +619,24 @@
     ctx.fillText(text, x, y);
   }
 
-  function drawLine(data, color, alpha, width, g, Y) {
+  function drawLine(line, fallbackAlpha, width, g, Y) {
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = color;
+    ctx.globalAlpha = line.alpha != null ? line.alpha : fallbackAlpha;
+    ctx.strokeStyle = line.color;
     ctx.lineWidth = width;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.setLineDash([]);
     ctx.beginPath();
     for (var i = 0; i <= SPLIT; i++) {
-      var px = g.x(YEARS[i]), py = Y(data[i]);
+      var px = g.x(YEARS[i]), py = Y(line.data[i]);
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
     for (var j = SPLIT; j < N; j++) {
-      var qx = g.x(YEARS[j]), qy = Y(data[j]);
+      var qx = g.x(YEARS[j]), qy = Y(line.data[j]);
       if (j === SPLIT) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
     }
     ctx.stroke();
@@ -512,7 +685,7 @@
     var rows = lines.map(function (line) {
       return {
         color: line.color,
-        label: line.label,
+        label: line.tip || line.label,
         value: m.decimals ? fmtDec(line.data[idx], m.decimals) : fmtInt(line.data[idx])
       };
     });
@@ -573,8 +746,17 @@
     var m = metricByKey(state.metric);
     var lines = currentLines();
     if (!lines.length) return;
-    var scale = buildScale(lines);
-    function Y(v) { return g.y1 - (v / scale.max) * (g.y1 - g.y0); }
+    var isRatio = m.mode === 'collision';
+    var scale = isRatio ? null : buildScale(lines);
+    var ratioScale = isRatio ? buildRatioScale(lines) : null;
+    function Y(v) {
+      if (isRatio) {
+        var gv = Math.log10((v > 0 ? v : 1e-9) / ratioScale.n0);
+        return g.y1 - (gv - ratioScale.bottom) / ratioScale.span * (g.y1 - g.y0);
+      }
+      return g.y1 - (v / scale.max) * (g.y1 - g.y0);
+    }
+    var ratioTickList = isRatio ? ratioTicks(ratioScale, Y) : null;
 
     ctx.clearRect(0, 0, view.w, view.h);
 
@@ -583,17 +765,30 @@
     ctx.fillRect(g.x(FIRST), g.y0, Math.max(0, g.x(ANCHOR) - g.x(FIRST)), g.y1 - g.y0);
 
     /* 横向网格 + 纵轴刻度 */
-    var tickCount = Math.round(scale.max / scale.step);
-    for (var i = 0; i <= tickCount; i++) {
-      var value = i * scale.step;
-      var gy = Math.round(Y(value)) + 0.5;
-      ctx.beginPath();
-      ctx.strokeStyle = i === 0 ? '#2f445a' : '#172433';
-      ctx.lineWidth = 1;
-      ctx.moveTo(g.x0, gy);
-      ctx.lineTo(g.x1, gy);
-      ctx.stroke();
-      haloText(fmtAxis(value, scale.step), g.x0 - 8, gy, '#7f93a8', FONT_MONO, 'right', 'middle');
+    if (isRatio) {
+      ratioTickList.forEach(function (tick) {
+        var ry = Math.round(tick.y) + 0.5;
+        ctx.beginPath();
+        ctx.strokeStyle = tick.k === 0 ? '#2f445a' : '#172433';
+        ctx.lineWidth = 1;
+        ctx.moveTo(g.x0, ry);
+        ctx.lineTo(g.x1, ry);
+        ctx.stroke();
+        haloText(ratioTickLabel(tick.k), g.x0 - 8, ry, tick.k === 0 ? '#d8e4f0' : '#7f93a8', FONT_MONO, 'right', 'middle');
+      });
+    } else {
+      var tickCount = Math.round(scale.max / scale.step);
+      for (var i = 0; i <= tickCount; i++) {
+        var value = i * scale.step;
+        var gy = Math.round(Y(value)) + 0.5;
+        ctx.beginPath();
+        ctx.strokeStyle = i === 0 ? '#2f445a' : '#172433';
+        ctx.lineWidth = 1;
+        ctx.moveTo(g.x0, gy);
+        ctx.lineTo(g.x1, gy);
+        ctx.stroke();
+        haloText(fmtAxis(value, scale.step), g.x0 - 8, gy, '#7f93a8', FONT_MONO, 'right', 'middle');
+      }
     }
 
     /* 纵轴：指标名 + 单位 */
@@ -601,7 +796,9 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#8094a9';
-    ctx.fillText(m.label + ' · ' + m.unit, g.x0, g.y0 - 11);
+    ctx.fillText(isRatio
+      ? m.label + ' · 相对 ' + ANCHOR + ' 锚点（×1 = ' + fmtInt(ratioScale.n0) + ' 枚）'
+      : m.label + ' · ' + m.unit, g.x0, g.y0 - 11);
 
     /* 横轴年份 */
     var ticks = [];
@@ -649,8 +846,10 @@
 
     /* 曲线：实线观测段 + 虚线推演段 */
     lines.forEach(function (line) {
-      var active = (m.mode === 'layers' || m.mode === 'compare') ? true : line.key === state.scenario;
-      drawLine(line.data, line.color, active ? 1 : 0.38, active ? 2.2 : 1.4, g, Y);
+      var active = (m.mode === 'layers' || m.mode === 'compare' || m.mode === 'collision')
+        ? true
+        : line.key === state.scenario;
+      drawLine(line, active ? 1 : 0.38, active ? 2.2 : 1.4, g, Y);
     });
 
     /* 2026 锚点圆点 */
@@ -677,7 +876,7 @@
     /* 选中年份的圆点 */
     var idx = YEARS.indexOf(state.year);
     if (idx >= 0 && idx !== SPLIT) {
-      var dotLines = (m.mode === 'layers' || m.mode === 'compare' || idx > SPLIT)
+      var dotLines = (m.mode === 'layers' || m.mode === 'compare' || m.mode === 'collision' || idx > SPLIT)
         ? lines
         : lines.filter(function (line) { return line.key === state.scenario; });
       dotLines.forEach(function (line) {
@@ -705,12 +904,15 @@
     }
 
     /* 2056 端点读数 */
-    var endItems = lines.map(function (line) {
+    var endItems = lines.filter(function (line) {
+      return line.labelEnd !== false;
+    }).map(function (line) {
       return {
         y: Y(line.data[N - 1]),
         color: line.color,
         text: ((m.mode === 'layers' || (m.mode === 'compare' && !g.narrow)) ? line.label + ' ' : '') +
-          (m.decimals ? fmtDec(line.data[N - 1], m.decimals) : fmtInt(line.data[N - 1]))
+          (m.mode === 'collision' ? fmtCollEnd(line.data[N - 1])
+            : m.decimals ? fmtDec(line.data[N - 1], m.decimals) : fmtInt(line.data[N - 1]))
       };
     });
     stackLabels(endItems, 15, g.y0 + 6, g.y1 - 6).forEach(function (placed) {
@@ -729,9 +931,37 @@
 
     if (hovering !== null) drawHover(g, Y, lines, m);
 
-    /* 给自验脚本留两个可读的测量值 */
+    /* 给自验脚本留可读的测量值（CSS 像素；自验时 dpr = 1） */
     canvas.dataset.splitYear = String(ANCHOR);
     canvas.dataset.splitX = xSplit.toFixed(1);
+    canvas.dataset.axis = isRatio ? 'ratio' : 'linear';
+    canvas.dataset.plotY0 = g.y0.toFixed(1);
+    canvas.dataset.plotY1 = g.y1.toFixed(1);
+    if (isRatio) {
+      canvas.dataset.axisN0 = String(ratioScale.n0);
+      canvas.dataset.axisOneY = Y(ratioScale.n0).toFixed(1);
+      canvas.dataset.axisStartY = Y(lines[0].data[SPLIT]).toFixed(1);
+      canvas.dataset.axisBottom = ratioScale.bottom.toFixed(6);
+      canvas.dataset.axisTop = ratioScale.top.toFixed(6);
+      canvas.dataset.axisTicks = ratioTickList.map(function (tick) { return ratioTickLabel(tick.k); }).join('|');
+      canvas.dataset.collisionLines = lines.map(function (line) { return line.key; }).join('|');
+      canvas.dataset.collisionLabelEnd = lines.filter(function (line) {
+        return line.labelEnd !== false;
+      }).map(function (line) { return line.key; }).join('|');
+      canvas.dataset.collisionAlphas = lines.map(function (line) {
+        return line.alpha == null ? 'auto' : String(line.alpha);
+      }).join('|');
+    } else {
+      canvas.dataset.axisN0 = '';
+      canvas.dataset.axisOneY = '';
+      canvas.dataset.axisStartY = '';
+      canvas.dataset.axisBottom = '';
+      canvas.dataset.axisTop = '';
+      canvas.dataset.axisTicks = '';
+      canvas.dataset.collisionLines = '';
+      canvas.dataset.collisionLabelEnd = '';
+      canvas.dataset.collisionAlphas = '';
+    }
   }
 
   function resize() {
@@ -832,6 +1062,7 @@
   }
 
   /* ---------- 启动 ---------- */
+  syncModeChrome();
   buildLegend();
   syncPressed();
   fillPage();

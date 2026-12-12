@@ -61,7 +61,7 @@
       }
     }
   } catch (error) {
-    // file:// 下读取失败就保持默认 7,000 点 / 180° 开口
+    // file:// 下读取失败就保持默认 7,000 点 / 0° 开口
   }
 
   function readForcedNorad() {
@@ -123,7 +123,7 @@
         key, from, to, total: count, rIn, rOut, rMid: (rIn + rOut) / 2,
       })),
     };
-    // 壳形按当前筛选结果分层抽样。
+    // 点云按当前筛选结果分层抽样。
     const entriesByKey = {};
     for (const key of S.SHELL_KEYS) entriesByKey[key] = [];
     for (const entry of active) {
@@ -345,7 +345,14 @@
 
   /** 选层只有一个入口：点左栏那个层按钮，让 profile.js 自己改 URL 与色带。 */
   function selectLayer(key) {
-    if (!key) return;
+    if (!key) {
+      // 三维里点空白：只取消三维的选中态（全部恢复满亮），左栏当前层不动。
+      // 不走 sync()：那会重算抽样计划并重建点云几何，这里只改高亮，没必要。
+      if (state.selected == null) return;
+      state.selected = null;
+      if (controller) controller.setSelected(null);
+      return;
+    }
     state.selected = key;
     const button = document.querySelector(`#layer-list button[data-layer="${key}"]`);
     if (button) button.click();
@@ -521,7 +528,7 @@
       if (state.view === "b") sync();
       writeUrl();
     },
-    /** 切 B 的半球开口（0–350，默认 180）；测试与截图用。 */
+    /** 切 B 的开口（0–350，默认 0 即完整球）；测试与截图用。 */
     setBCut(value) {
       state.bCut = Math.max(
         S.B_VIEW.cutMinDeg,

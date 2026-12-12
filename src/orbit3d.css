@@ -164,6 +164,20 @@ h1 { font-size: clamp(32px, 3.8vw, 54px); line-height: 1.12; font-weight: 720; l
 .object-marker b { font: 10px var(--mono); padding: 4px 6px; border-radius: 4px; background: #091120e0; border: 1px solid #46576a; }
 .object-marker.flipped { flex-direction: row-reverse; transform: translate(calc(-100% + 7px), -50%); }
 
+/* ---- 天宫近景：模型 HUD 与“近景 / 远景”按钮 ---- */
+/* 旧版的 top 是 54px；这一页在同一位置有图层控件条，所以整体下移到控件条下方。 */
+.actor-hud {
+  position: absolute; left: 15px; top: 96px; z-index: 2;
+  max-width: min(318px, calc(100% - 30px)); padding: 7px 10px 8px;
+  background: #070c15db; border: 1px solid var(--line); border-left: 2px solid var(--cyan);
+  border-radius: 3px;
+}
+.actor-hud p { margin: 0 0 3px; font-size: 11px; line-height: 16px; color: var(--muted); }
+.actor-hud strong { font: 600 12px/18px var(--mono); color: var(--cyan); }
+.actor-hud .text-button { padding-left: 0; }
+#near-toggle { font-size: 11px !important; letter-spacing: 0; white-space: nowrap; }
+#near-toggle[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
+
 .inspector .object-identity { border-bottom: 1px solid var(--line); padding: 12px 0 11px; }
 .object-type { font-size: 10px; color: var(--cyan); }
 .inspector h3#object-name { font-size: 19px; font-weight: 680; line-height: 1.23; margin-top: 4px; overflow-wrap: anywhere; }
@@ -288,6 +302,7 @@ dialog h2 { margin: 6px 0 14px; font-size: 24px; }
   .proportion-numbers span { display: grid; gap: 2px; }
   .proportion-numbers b { padding-left: 0; }
   .stage-actions { top: 10px; right: 10px; }
+  .actor-hud { top: 86px; left: 10px; max-width: calc(100% - 20px); }
   .stage-bottom { inset: auto 10px 11px; }
   .stage-hint { font-size: 10px; }
   .sidebar { padding: 12px; }

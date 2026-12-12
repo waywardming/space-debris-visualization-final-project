@@ -83,7 +83,7 @@
           <div class="p3d-views stage-views" id="p3d-views" role="group" aria-label="视图切换">
             <button type="button" data-view="bars" aria-pressed="true">柱状图</button>
             <button type="button" data-view="a" aria-pressed="false">环形</button>
-            <button type="button" data-view="b" aria-pressed="false">壳形</button>
+            <button type="button" data-view="b" aria-pressed="false">点云</button>
           </div>
           <div class="p3d-tiers" id="p3d-c-tiers" role="group" aria-label="抽样点数" hidden>
             <button type="button" data-points="7000" aria-pressed="true">7,000</button>
@@ -92,9 +92,9 @@
           </div>
           <label class="p3d-cut p3d-b-cut" id="p3d-b-cut" hidden>
             <span>开口</span>
-            <input type="range" id="p3d-b-cut-range" min="0" max="350" step="5" value="180"
-              aria-label="半球开口（度）">
-            <output class="mono" id="p3d-b-cut-value" for="p3d-b-cut-range">180°</output>
+            <input type="range" id="p3d-b-cut-range" min="0" max="350" step="5" value="0"
+              aria-label="点云开口（度）">
+            <output class="mono" id="p3d-b-cut-value" for="p3d-b-cut-range">0°</output>
           </label>
         </div>
         <canvas id="profile-canvas" tabindex="0"

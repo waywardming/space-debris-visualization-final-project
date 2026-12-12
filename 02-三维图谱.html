@@ -13,7 +13,7 @@
   <script defer src="data/ORBIT_BIRTH_YEARS.js"></script>
   <script defer src="data/ORBIT_EARTH.js"></script>
   <script defer src="data/ORBIT_ACTORS.js"></script>
-  <script defer src="src/orbit3d.bundle.js?v=5"></script>
+  <script defer src="src/orbit3d.bundle.js?v=7"></script>
   <script defer src="src/orbit3d-deeplink.js"></script>
 </head>
 <body>
@@ -79,7 +79,7 @@
       </aside>
 
       <section id="stage" class="stage" aria-label="三维轨道视图">
-        <canvas id="orbit-view" tabindex="0" aria-label="可旋转和缩放的三维地球和轨道。使用方向键旋转，加减键缩放。"></canvas>
+        <canvas id="orbit-view" tabindex="0" aria-label="可旋转和缩放的三维地球和轨道。使用方向键旋转，加减键缩放；双击天宫附近进入近景，点击空白处取消选中。"></canvas>
         <canvas id="ground-view" hidden aria-label="所选物体地面轨迹"></canvas>
         <div class="stage-views" id="stage-views" role="group" aria-label="场景显示">
           <button type="button" data-view="orbit" aria-pressed="true">轨道物体</button>
@@ -91,7 +91,7 @@
             <button type="button" data-orbit-layer="DEB" aria-pressed="false">碎片</button>
             <button type="button" data-orbit-layer="R/B" aria-pressed="false">火箭体</button>
             <button type="button" data-orbit-layer="PAY" aria-pressed="false">载荷</button>
-            <button type="button" id="show-trails" aria-pressed="false" title="显示参考轨道">轨道</button>
+            <button type="button" id="show-tiangong" aria-pressed="false" title="显示天宫的轨道与近景模型">天宫</button>
             <button type="button" id="clear-orbit" disabled>清空</button>
           </div>
           <p id="focused-event" class="orbit-demo-event" hidden aria-live="polite"></p>
@@ -188,7 +188,7 @@
     <h2 id="method-title">怎样读这幅图</h2>
     <dl class="method-list">
       <dt>各画的是什么？</dt>
-      <dd>彩点按事件或目录层着色，点径用于辨识。碎裂事件展示快照里可定位的遗留碎片。参考轨道从观测时刻所在的整分钟向前传播一个平均周期，每组最多 3 条。</dd>
+      <dd>彩点按事件或目录层着色，点径用于辨识。碎裂事件展示快照里可定位的遗留碎片。轨道线从观测时刻所在的整分钟向前传播一个平均周期：当前选中物体的轨道常亮，天宫打开时另画一条白色轨道。放大到天宫附近会自动切近景，按屏幕固定像素画程序化模型——模型不按比例，画面上写明放大倍数，缩小后自动淡出。点击空白处取消选中；双击天宫附近也可直接进入近景。</dd>
       <dt>用了什么坐标和尺度？</dt>
       <dd>直接读取 CelesTrak 的 GP/OMM 数值并用 SGP4 传播。三维位置采用 TEME，地球与轨道共用公里比例。地球采用 WGS 84 椭球，按格林尼治平恒星时定位地表。星下点逐时刻转换，光照使用近似太阳方向。</dd>
       <dt>时间和精度如何理解？</dt>

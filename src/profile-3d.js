@@ -231,10 +231,7 @@ export function create(host, options = {}) {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 160);
   let bCutDeg = Math.max(
     0,
-    Math.min(
-      350,
-      Number.isFinite(options.bCutDeg) ? options.bCutDeg : cut.endDeg - cut.startDeg
-    )
+    Math.min(350, Number.isFinite(options.bCutDeg) ? options.bCutDeg : 0)
   );
   let bCutRad = deg(bCutDeg);
   // B 的相机默认从切面平分线再偏 35°，不要正对切面：
@@ -300,36 +297,21 @@ export function create(host, options = {}) {
   const bCutLines = [];
 
   /**
-   * 切面上的半圆弧：phiDeg 是切面方位角，theta 从 -90° 到 +90°。
-   * 边界线要画在切面上（而不是赤道平面上），这样正对切口时七个高度
-   * 才是一圈圈同心圆；赤道面上的圆从切口方向看会退化成一条线。
+   * 赤道面里的一段虚线环：方位角 p 从 cutDeg 扫到 360°，也就是球体没被
+   * 切掉的那部分方位角。角度约定与 halfAnnulus、点云的隐藏判断一致：
+   * 方位角 p 的方向是 (-cos p, 0, sin p)，p < cutDeg 的楔形被拿掉，
+   * 环也跟着缺一块，缺口与地球的切口对齐。cutDeg = 0 时是一整圈。
    */
-  function bFaceArcPoints(radius, phiDeg, segments) {
-    const phi = deg(phiDeg);
-    const u = new THREE.Vector3(-Math.cos(phi), 0, Math.sin(phi));
-    const v = new THREE.Vector3(0, 1, 0);
-    const offset = new THREE.Vector3(Math.sin(phi), 0, Math.cos(phi)).multiplyScalar(0.002);
-    const count = Math.max(12, segments || 96);
+  function bRingPoints(radius, cutDeg, segments) {
+    const from = deg(cutDeg);
+    const sweep = TAU - from;
+    const count = Math.max(24, segments || 192);
     const points = [];
     for (let i = 0; i <= count; i += 1) {
-      const theta = -Math.PI / 2 + (i / count) * Math.PI;
-      points.push(
-        u
-          .clone()
-          .multiplyScalar(Math.cos(theta) * radius)
-          .addScaledVector(v, Math.sin(theta) * radius)
-          .add(offset)
-      );
+      const p = from + (i / count) * sweep;
+      points.push(new THREE.Vector3(-Math.cos(p) * radius, 0, Math.sin(p) * radius));
     }
     return points;
-  }
-
-  function bBoundaryArcs(radius) {
-    // 0°（完整球）用左右两条半圆弧拼成整圆；一旦有开口，只画 φ=cutDeg
-    // 这一条保留侧的切口半弧。若继续画 φ=0 的另一条，两条弧又会拼成整圆，
-    // 静止画面看起来还是"没切"。
-    const phis = bCutRad < 1e-6 ? [0, 180] : [bCutDeg];
-    return phis.map((phi) => bFaceArcPoints(radius, phi, 90));
   }
 
   function boundaryLayersFor(index) {
@@ -339,9 +321,9 @@ export function create(host, options = {}) {
   }
 
   /**
-   * B 的全部静态几何：地球半球（含暗色切面与边缘线）、7 条边界线、2 条切口径向线。
-   * 切口 [0, cutDeg) 被拿掉；cutDeg = 0 时是完整球，180 时是正对相机的半球，
-   * 350 时只剩 350°–360° 的一薄片。
+   * B 的全部静态几何：地球（含暗色切面与边缘线）、7 条赤道面边界环、
+   * 2 条切口径向线。切口 [0, cutDeg) 被拿掉；cutDeg = 0 时是完整球，
+   * 180 时是正对相机的半球，350 时只剩 350°–360° 的一薄片。
    */
   function rebuildBScene() {
     disposeGroup(bEarthGroup);
@@ -381,10 +363,11 @@ export function create(host, options = {}) {
       bEarthGroup.add(arcLine(1.0015, bCutDeg, edgeMaterial), arcLine(1.0015, 0, edgeMaterial));
     }
 
-    // 7 条边界线：与点云同一个半径函数，画在切口平面上，切口内不画。
-    // 虚实比从 0.07/0.055 提到 0.13/0.045：GEO 只有 325 个点、点径 1.7 px，
-    // 稀疏到会被读成“另一条虚线”。边界必须长得像线（长划短缝），
-    // 才能和数据点组成的环分开；最外那条再亮一档，当取景框用。
+    // 7 条边界线：与点云同一个半径函数，画在赤道平面上（从 50° 俯角看是
+    // 七圈同心椭圆），切口内不画。虚实比从 0.07/0.055 提到 0.13/0.045：
+    // GEO 只有 325 个点、点径 1.7 px，稀疏到会被读成“另一条虚线”。
+    // 边界必须长得像线（长划短缝），才能和数据点组成的环分开；
+    // 最外那条再亮一档，当取景框用。
     for (const [index, alt] of boundaryAlts.entries()) {
       const radius = radiusOfAlt(alt);
       const outermost = index === boundaryAlts.length - 1;
@@ -394,22 +377,22 @@ export function create(host, options = {}) {
         opacity: outermost ? 0.95 : 0.8,
         dashSize: 0.13,
         gapSize: 0.045,
-        depthTest: false,
+        depthTest: true,
       });
-      const lines = bBoundaryArcs(radius).map((points) => {
-        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material);
-        line.computeLineDistances();
-        line.renderOrder = 5;
-        line.userData = { alt, radius, layers: boundaryLayersFor(index) };
-        bBoundaryGroup.add(line);
-        return line;
-      });
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(bRingPoints(radius, bCutDeg, 192)),
+        material
+      );
+      line.computeLineDistances();
+      line.renderOrder = 5;
+      line.userData = { alt, radius, layers: boundaryLayersFor(index) };
+      bBoundaryGroup.add(line);
       bBoundaryViews.push({
         alt,
         radius,
         layers: boundaryLayersFor(index),
-        line: lines[0],
-        lines,
+        line,
+        lines: [line],
         material,
       });
     }
@@ -645,10 +628,10 @@ export function create(host, options = {}) {
 
   /**
    * B 的开口角：只改几何与 shader 的 uniform，不重算任何点的位置。
-   * 0° = 完整球，180° = 半球，350° = 只剩 350°–360° 的一小片。
+   * 0° = 完整球（默认），180° = 半球，350° = 只剩 350°–360° 的一小片。
    */
   function setBCut(value) {
-    const next = Math.max(0, Math.min(350, Number.isFinite(value) ? value : 180));
+    const next = Math.max(0, Math.min(350, Number.isFinite(value) ? value : 0));
     if (Math.abs(next - bCutDeg) < 1e-9) {
       requestRender();
       return;
@@ -2020,7 +2003,8 @@ export function create(host, options = {}) {
     if (moved > 4) return;
     if (mode === "b") {
       const hit = pickB(event);
-      if (hit && typeof options.onSelect === "function") options.onSelect(hit.key);
+      // 点到空白就取消选中：回到全部满亮的初始态。
+      if (typeof options.onSelect === "function") options.onSelect(hit ? hit.key : null);
       return;
     }
     if (mode === "a") {
@@ -2108,7 +2092,7 @@ export function create(host, options = {}) {
   controlsC.addEventListener("change", () => requestRender());
 
   const B_ARIA_LABEL =
-    "壳形：六个高度层的抽样点。可拖动旋转、缩放或点击点云选层。";
+    "点云：六个高度层的抽样点，七个高度上有赤道面虚线环做分界。可拖动旋转、缩放或点击点云选层。";
   const A_ARIA_LABEL =
     "环形：六个同心环代表六个高度层，凸起高度按物体总数的平方根缩放。可拖动旋转、缩放或点击选层。";
   const C_ARIA_LABEL =

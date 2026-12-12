@@ -506,6 +506,12 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
     requestAnimationFrame(step);
   }
 
+  // 相机补间没有外部取消入口时，切视图会与仍在跑的 flyTo 抢镜头。
+  function cancelFly() {
+    flyToken++;
+    controls.enabled = true;
+  }
+
   const observer = new ResizeObserver(resize);
   observer.observe(canvas.parentElement);
   return {
@@ -518,7 +524,7 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
       requestRender();
     },
     project, projectScene, unobstructed, requestRender, zoom, rotate, flyTo, applyView, setZoomRange,
-    viewHalfHeight, worldPerPixel, size: () => ({ width, height }),
+    viewHalfHeight, worldPerPixel, size: () => ({ width, height }), cancelFly,
     halfShort: () => halfShort,
     cameraRange: () => cameraRange,
     zoomForHalfHeight: (half) => camera.top / half,

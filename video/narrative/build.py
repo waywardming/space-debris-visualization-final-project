@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory, mkstemp
+from zipfile import ZipFile
 
 from imageio_ffmpeg import get_ffmpeg_exe
 
@@ -14,7 +15,26 @@ from voice import synthesize_narration
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
+NARRATIVE_REVISION = "9081f718148e305166ec16af97c865f4cb41062c"
 DEFAULT_OUTPUT = HERE / "output" / "三百九十公里之上-叙事版.mp4"
+
+
+def original_pages(work):
+    """Use the page version from the original video."""
+    archive = work / "pages.zip"
+    try:
+        subprocess.run([
+            "git", "-C", str(PROJECT), "archive", "--format=zip", "-o", str(archive),
+            NARRATIVE_REVISION,
+        ], check=True)
+    except (FileNotFoundError, subprocess.CalledProcessError) as error:
+        raise RuntimeError(
+            f"Could not load the original pages from Git. Supply --source with a checkout of {NARRATIVE_REVISION}."
+        ) from error
+    source = work / "pages"
+    with ZipFile(archive) as pages:
+        pages.extractall(source)
+    return source
 
 
 def encode(ffmpeg, frames, narration, destination):
@@ -44,16 +64,12 @@ def encode(ffmpeg, frames, narration, destination):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=PROJECT, help="Project checkout containing the visualization pages")
+    parser.add_argument("--source", type=Path, help="Page directory. Defaults to the original video revision in Git")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Output MP4 path")
     parser.add_argument("--browser", choices=("chrome", "msedge", "chromium"), default="chrome",
                         help="Installed browser or Playwright Chromium")
     arguments = parser.parse_args()
-    source = arguments.source.resolve()
     output = arguments.output.resolve()
-    missing = [name for name in PAGES.values() if not (source / name).is_file()]
-    if missing:
-        parser.error(f"Could not find visualization pages in {source}: {', '.join(missing)}")
     if output.exists():
         parser.error(f"Output file already exists: {output}")
     if output.suffix.lower() != ".mp4":
@@ -63,6 +79,16 @@ def main():
     ffmpeg = get_ffmpeg_exe()
     with TemporaryDirectory(prefix="orbit-narrative-") as directory:
         work = Path(directory)
+        if arguments.source:
+            source = arguments.source.resolve()
+        else:
+            try:
+                source = original_pages(work)
+            except RuntimeError as error:
+                parser.error(str(error))
+        missing = [name for name in PAGES.values() if not (source / name).is_file()]
+        if missing:
+            parser.error(f"Could not find visualization pages in {source}: {', '.join(missing)}")
         narration, captions = synthesize_narration(cues, work, ffmpeg, DURATION_SECONDS)
         frames = render_frames(source, work, captions, browser_channel=arguments.browser)
         encode(ffmpeg, frames, narration, output)

@@ -61,7 +61,7 @@ export function createTrackMap(canvas, texture) {
     context.stroke();
 
     const midpoint = Math.floor(track.length / 2);
-    const color = current.object.group.color;
+    const color = current.object?.group.color || "#8fe8e0";
     const ranges = [[0, midpoint, [4, 5]], [midpoint, track.length - 1, []]];
     context.save();
     context.beginPath();
@@ -99,15 +99,16 @@ export function createTrackMap(canvas, texture) {
   return function update(object, state, time) {
     current = { object, state, time };
     if (canvas.hidden) return;
-    const nextKey = `${object.id}:${Math.floor(time / MINUTE)}:${Boolean(state)}`;
+    const nextKey = `${object?.id ?? ""}:${Math.floor(time / MINUTE)}:${Boolean(state)}`;
     if (nextKey !== trackKey) {
       trackKey = nextKey;
-      const half = object.period * MINUTE / 2;
+      const half = (object?.period ?? 0) * MINUTE / 2;
       const start = Math.floor(time / MINUTE) * MINUTE - half;
       track = state ? orbitArc(object, start, 360).map((position, index) =>
         geographicPoint(position, start + 2 * half * index / 360)) : [];
-      canvas.setAttribute("aria-label",
-        `NORAD ${object.id} 地面轨迹，虚线在观测时刻之前，实线在观测时刻之后。`);
+      canvas.setAttribute("aria-label", object
+        ? `NORAD ${object.id} 地面轨迹，虚线在观测时刻之前，实线在观测时刻之后。`
+        : "地面地图。选择一个轨道物体后可查看星下轨迹。");
     }
     draw();
   };

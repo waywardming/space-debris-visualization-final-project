@@ -1,21 +1,25 @@
-.project { max-width: 1460px; padding-bottom: 26px; }
-.project-intro { padding: 35px 0 26px; }
-.project-intro h1 { font-size: clamp(35px, 5.2vw, 68px); margin: 9px 0 10px; }
-.project-intro > p:last-child { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0; }
-.project-chapters { padding: 0; list-style: none; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
-.chapter-card { display: grid; grid-template-rows: auto 1fr; height: 100%; background: #0d1522; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.chapter-card:hover { border-color: #73b3be; }
-.chapter-card img { display: block; width: 100%; height: auto; aspect-ratio: 1.84; object-fit: cover; object-position: center 76%; border-bottom: 1px solid var(--line); background: #080f1c; }
-.chapter-card > div { padding: 15px 17px; display: grid; grid-template-columns: auto 1fr; gap: 5px 7px; align-items: baseline; }
-.chapter-number { color: var(--cyan); font-size: 13px; }
-.chapter-card h2, .project-sources h2 { margin: 0; font-size: 18px; color: var(--text); }
-.chapter-card p { grid-column: 1 / -1; color: var(--muted); margin: 1px 0 3px; font-size: 12px; line-height: 1.65; }
-.chapter-open { grid-column: 1 / -1; color: var(--cyan); font-size: 12px; align-self: end; }
-.project-sources { background: #0d1522; border: 1px solid var(--line); border-radius: 12px; padding: 16px 17px; margin-top: 14px; }
-.project-sources dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
-.project-sources dt { font-size: 12px; color: var(--text); margin-bottom: 4px; }
-.project-sources dd { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
-.project-sources a { color: var(--cyan); }
+.film-landing {
+  width: min(calc(100% - 64px), 1120px, max(480px, calc((100svh - 224px) * 1.7778)));
+  padding-block: 23px 25px;
+}
+.film-heading { margin-bottom: 15px; }
+.film-heading h1 { margin: 0; font-size: clamp(28px, 3.6vw, 48px); line-height: 1.16; }
+.film-player {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  border: 1px solid var(--line); border-radius: 10px; background: #060b14;
+}
+.film-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.film-next {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px;
+  border: 1px solid #385263; border-radius: 7px; background: #0d1b29;
+  color: var(--cyan); font-size: 13px;
+}
+.film-next:hover { color: var(--text); background: #142637; }
+@media (max-width: 600px) {
+  .film-landing { width: calc(100% - 24px); padding-top: 19px; }
+  .film-player { border-radius: 7px; }
+}
+
 .chapter-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 12px 1px 19px; font-size: 12px; color: var(--cyan); margin-top: 10px; }
 .chapter-nav a:hover { text-decoration: underline; }
 
@@ -26,16 +30,9 @@
 .opening-turn { margin: 8px 0 0; color: var(--text); font-size: 15px; font-weight: 600; }
 .chapter-turn { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: left; }
 
-@media (max-width: 1150px) {
-  .project-chapters, .project-sources dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-width: 750px) {
-  .project-chapters, .project-sources dl { grid-template-columns: minmax(0, 1fr); }
-  .project-intro { padding-block: 22px 17px; }
   .opening { padding-block: 15px 13px; }
   .opening-display { font-size: 22px; }
-  .chapter-card img { aspect-ratio: 2.1; }
   .top-row { flex-wrap: wrap; column-gap: 12px; row-gap: 3px; padding-top: 8px; }
   .top-row nav { flex-basis: 100%; display: flex; min-height: 32px; order: 2; gap: clamp(12px, 5vw, 23px); white-space: nowrap; }
 }
@@ -113,27 +110,7 @@
   background: #0b1422b3;
 }
 
-/* 首页：五章网格（新增第 5 章），1150 px 回落 2 列，750 px 保持原有单列。 */
-.project-chapters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.project-sources dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (max-width: 1150px) {
-  .project-chapters, .project-sources dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 750px) {
-  .project-chapters, .project-sources dl { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* 首页缩略图：不再显示整页缩微文字，只裁到图形区域（object-fit: cover + 逐图 object-position）。
-   不重截图、不换图，只改取景窗口；2.15 的宽高比按各图绘图区实测选取。 */
-.chapter-card img { aspect-ratio: 2.15; }
-.chapter-card img[src="预览/04-竖向剖面.png"] { object-position: center 90%; }
-.chapter-card img[src="预览/01-年度演变.png"] { object-position: center 45%; }
-.chapter-card img[src="预览/02-三维图谱.png"] { object-position: center 60%; }
-.chapter-card img[src="预览/03-避碰演示.png"] { object-position: center 60%; }
-
-@media (max-width: 750px) {
-  .chapter-card img { aspect-ratio: 2.1; }
-}
+/* 首页：四章网格，1150 px 回落 2 列，750 px 保持单列。 */
 @media (max-width: 600px) {
   .chain-bar { flex-wrap: wrap; gap: 2px 10px; padding: 6px 10px; }
   .chain-prev { order: 0; flex: 0 1 auto; }

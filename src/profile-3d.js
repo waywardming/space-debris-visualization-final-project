@@ -5,7 +5,7 @@
  * EQUATOR_KM / initialize / stateAt / sceneCoordinates，传播结果同源。
  *
  * 三个 scene 共用一个 WebGLRenderer / canvas / 上下文，切视图只换 render()：
- *   A 环形：95 个高度 bin 绕成六环，柱高 = (count/全局 max)^(1/3)；
+ *   环形：每个高度层对应一个整圈，并标注该层物体总数；
  *   B 壳层点云：7 条边界线 + 真实高度的点云，没有壳面；
  *   C 水平堆叠：地球穹顶在底部，六块同半径的板从下往上叠。
  *
@@ -57,13 +57,6 @@ function normalizeAngle(angle) {
 function easeOutCubic(t) {
   const clamped = Math.max(0, Math.min(1, t));
   return 1 - Math.pow(1 - clamped, 3);
-}
-
-function barHeightOf(count, maxBin, barMaxWorld, minWorld, power) {
-  if (!(count > 0)) return 0;
-  const ratio = maxBin > 0 ? count / maxBin : 0;
-  const raw = ratio > 0 ? Math.pow(ratio, Number.isFinite(power) ? power : 1 / 3) * barMaxWorld : 0;
-  return Math.max(raw, minWorld || 0);
 }
 
 /**
@@ -203,7 +196,6 @@ export function create(host, options = {}) {
       cameraA.updateMatrixWorld();
       renderer.render(sceneA, cameraA);
       layoutRingLabels();
-      updateRingTopLabels();
     } else {
       camera.updateMatrixWorld();
       sunLight.position.copy(sun).transformDirection(camera.matrixWorld).multiplyScalar(60);
@@ -624,7 +616,7 @@ export function create(host, options = {}) {
   }
 
   function updateBPointScale() {
-    const px = 1.7 * renderer.getPixelRatio();
+    const px = 1.9 * renderer.getPixelRatio();
     for (const view of bPointViews.values()) view.material.uniforms.uSizePx.value = px;
   }
 
@@ -635,7 +627,7 @@ export function create(host, options = {}) {
     }
     for (const boundary of bBoundaryViews) {
       const on = !selectedKey || boundary.layers.includes(selectedKey);
-      boundary.material.opacity = selectedKey ? (on ? 0.82 : 0.17) : 0.55;
+      boundary.material.opacity = selectedKey ? (on ? 0.82 : 0.17) : 0.66;
     }
     requestRender();
   }
@@ -788,24 +780,17 @@ export function create(host, options = {}) {
   rebuildBScene();
 
   /* ================================================================== *
-   * A：六环 × 95 根柱
+   * 环形：六个完整的高度带
    * ================================================================== */
   const ringView = Object.assign(
     {
-      barMaxWorld: 2.6,
-      barPower: 1 / 3,
-      minBarPx: 1.5,
-      elevationDeg: 52,
+      elevationDeg: 47,
       azimuthDeg: -45,
       halfWidth: 5.35,
-      halfHeight: 5.95,
-      radialInset: 0.012,
-      barAngleGapPx: 1,
+      halfHeight: 4.9,
       ringGapPx: 6,
-      topLabelCount: 3,
-      entranceLayerStepMs: 360,
-      entranceIntraMs: 350,
-      entranceGrowMs: 650,
+      entranceLayerStepMs: 75,
+      entranceGrowMs: 240,
     },
     options.ringView
   );
@@ -831,87 +816,54 @@ export function create(host, options = {}) {
   controlsA.enabled = false;
   controlsA.update();
 
-  const ringFloorGroup = new THREE.Group();
-  const ringBarGroup = new THREE.Group();
-  sceneA.add(ringFloorGroup, ringBarGroup);
-  sceneA.add(new THREE.AmbientLight(0xffffff, 1));
+  const ringGroup = new THREE.Group();
+  sceneA.add(ringGroup);
 
   let ringPxPerUnit = 60;
   let ringPlan = null;
   let ringBuildMs = null;
-  let ringBarMeshes = [];
-  const ringBarByBin = new Map();
-  const ringBarMaterials = new Map();
-  const ringFloorMaterial = new THREE.MeshBasicMaterial({
-    color: 0x101b2c,
-    side: THREE.DoubleSide,
-  });
+  const ringMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const maxRingHeight = 1.65;
 
-  function ringMaterial(key) {
-    if (!ringBarMaterials.has(key)) {
-      ringBarMaterials.set(key, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    }
-    return ringBarMaterials.get(key);
-  }
-
-  /** 一段扇环柱：底在 y=0，顶在 y=height；顶点色让顶面/侧面分得开。 */
-  function barGeometry(rIn, rOut, a0, a1, barHeight, color) {
-    const span = Math.max(1e-6, a1 - a0);
-    const segments = Math.max(2, Math.ceil(span / deg(3)));
+  /** 将内外侧壁沿一圈拉伸，环顶留出一圈斜边。 */
+  function ringGeometry(rIn, rOut, height, color) {
+    const segments = 144;
     const positions = [];
     const colors = [];
-    const topColor = color.clone().lerp(new THREE.Color(0xffffff), 0.42);
-    const sideColor = color.clone().multiplyScalar(0.72);
-    const darkColor = color.clone().multiplyScalar(0.46);
-    const capColor = color.clone().multiplyScalar(0.9);
-    const push = (x, y, z, c) => {
-      positions.push(x, y, z);
-      colors.push(c.r, c.g, c.b);
-    };
-    const point = (radius, angle, y) => [Math.cos(angle) * radius, y, Math.sin(angle) * radius];
-    const tri = (a, b, c, col) => {
-      push(...a, col);
-      push(...b, col);
-      push(...c, col);
+    const bevel = Math.min(0.075, (rOut - rIn) * 0.23, height * 0.25);
+    const white = new THREE.Color(0xffffff);
+    const base = color.clone().multiplyScalar(0.27);
+    const wall = color.clone().multiplyScalar(0.62);
+    const rim = color.clone().lerp(white, 0.46);
+    const top = color.clone().lerp(white, 0.13);
+    const profile = [
+      [rIn, 0], [rOut, 0],
+      [rOut, height - bevel], [rOut - bevel, height],
+      [rIn + bevel, height], [rIn, height - bevel],
+    ];
+    const faceColors = [
+      [base, base], [base, wall], [wall, rim],
+      [top, top], [rim, wall], [wall, base],
+    ];
+    const push = ([radius, y], angle, tint) => {
+      positions.push(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      colors.push(tint.r, tint.g, tint.b);
     };
 
     for (let i = 0; i < segments; i += 1) {
-      const t0 = a0 + (span * i) / segments;
-      const t1 = a0 + (span * (i + 1)) / segments;
-      const i0 = point(rIn, t0, 0);
-      const i1 = point(rIn, t1, 0);
-      const o0 = point(rOut, t0, 0);
-      const o1 = point(rOut, t1, 0);
-      const it0 = point(rIn, t0, barHeight);
-      const it1 = point(rIn, t1, barHeight);
-      const ot0 = point(rOut, t0, barHeight);
-      const ot1 = point(rOut, t1, barHeight);
-
-      // 顶面 / 底面：环形扇区，不填中心孔
-      tri(it0, ot0, ot1, topColor);
-      tri(it0, ot1, it1, topColor);
-      tri(i0, o1, o0, darkColor);
-      tri(i0, i1, o1, darkColor);
-      // 外壁 / 内壁
-      tri(o0, o1, ot1, sideColor);
-      tri(o0, ot1, ot0, sideColor);
-      tri(i0, it1, i1, sideColor);
-      tri(i0, it0, it1, sideColor);
-    }
-
-    // 两端封口，柱与柱之间的缝里看得到
-    const endColor = capColor;
-    for (const [angle, flag] of [[a0, 0], [a1, 1]]) {
-      const inner = point(rIn, angle, 0);
-      const outer = point(rOut, angle, 0);
-      const innerTop = point(rIn, angle, barHeight);
-      const outerTop = point(rOut, angle, barHeight);
-      if (flag === 0) {
-        tri(inner, outer, outerTop, endColor);
-        tri(inner, outerTop, innerTop, endColor);
-      } else {
-        tri(inner, outerTop, outer, endColor);
-        tri(inner, innerTop, outerTop, endColor);
+      const start = (TAU * i) / segments;
+      const end = (TAU * (i + 1)) / segments;
+      for (let j = 0; j < profile.length; j += 1) {
+        if (height === 0 && j !== 3) continue;
+        const a = profile[j];
+        const b = profile[(j + 1) % profile.length];
+        const [from, to] = faceColors[j];
+        push(a, start, from);
+        push(b, start, to);
+        push(b, end, to);
+        push(a, start, from);
+        push(b, end, to);
+        push(a, end, from);
       }
     }
 
@@ -923,72 +875,22 @@ export function create(host, options = {}) {
   }
 
   function rebuildRings() {
-    disposeGroup(ringFloorGroup);
-    disposeGroup(ringBarGroup);
-    ringBarMeshes = [];
-    ringBarByBin.clear();
+    disposeGroup(ringGroup);
     if (!ringPlan) return;
     const started = performance.now();
-    const ppx = Math.max(1, ringPxPerUnit);
-    const minWorld = ringView.minBarPx / ppx;
-    const maxBin = ringPlan.maxBin || 0;
 
-    for (const ring of ringPlan.rings) {
-      const gapWorld = Math.min(ringView.ringGapPx / ppx, (ring.rOut - ring.rIn) * 0.36);
-      const floorIn = ring.rIn + gapWorld / 2;
-      const floorOut = ring.rOut - gapWorld / 2;
-      const floor = new THREE.Mesh(
-        new THREE.RingGeometry(floorIn, floorOut, 180, 1),
-        ringFloorMaterial
-      );
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.y = -0.004;
-      floor.renderOrder = 1;
-      ringFloorGroup.add(floor);
-
-      // A 沿用旧版：95 根柱统一用同一种青绿色；层信息由六环位置和标签承担。
-      const color = new THREE.Color("#8fe8e0");
-      const halfGap = (ringView.barAngleGapPx / ppx) / Math.max(0.2, ring.rMid);
-      for (const [binIndex, bin] of ring.bins.entries()) {
-        const height = barHeightOf(
-          bin.total,
-          maxBin,
-          ringView.barMaxWorld,
-          minWorld,
-          ringView.barPower
-        );
-        if (!(height > 0)) continue;
-        const a0 = bin.angleFrom + halfGap;
-        const a1 = bin.angleTo - halfGap;
-        if (!(a1 - a0 > 1e-4)) continue;
-        const geometry = barGeometry(
-          floorIn + ringView.radialInset,
-          floorOut - ringView.radialInset,
-          a0,
-          a1,
-          height,
-          color
-        );
-        const mesh = new THREE.Mesh(geometry, ringMaterial("A"));
-        mesh.userData = {
-          key: ring.key,
-          ringIndex: ring.index,
-          binIndex,
-          from: bin.from,
-          to: bin.to,
-          count: bin.total,
-          height,
-          midAngle: bin.midAngle,
-          rMid: ring.rMid,
-        };
-        ringBarGroup.add(mesh);
-        ringBarMeshes.push(mesh);
-        ringBarByBin.set(`${ring.key}|${bin.from}`, mesh);
-      }
+    for (const [index, ring] of ringPlan.rings.entries()) {
+      const gap = Math.min(ringView.ringGapPx / ringPxPerUnit, (ring.rOut - ring.rIn) * 0.36);
+      const color = new THREE.Color(layerColors[ring.key] || "#8fe8e0");
+      if (!ring.total) color.multiplyScalar(0.22);
+      const height = maxRingHeight * Math.sqrt(ring.total / ringPlan.referenceMax);
+      const geometry = ringGeometry(ring.rIn + gap / 2, ring.rOut - gap / 2, height, color);
+      const mesh = new THREE.Mesh(geometry, ringMaterial);
+      mesh.userData = { key: ring.key, ringIndex: index, from: ring.from, to: ring.to, count: ring.total, height };
+      ringGroup.add(mesh);
     }
 
     prepareRingAnimation();
-    updateRingTopLabels();
     ringBuildMs = performance.now() - started;
   }
 
@@ -1010,7 +912,6 @@ export function create(host, options = {}) {
 
   let ringLabelItems = [];
   let ringLeaderItems = [];
-  let ringTopItems = [];
   let ringLabelLayout = [];
   const ringFmt = new Intl.NumberFormat("zh-CN");
 
@@ -1018,7 +919,6 @@ export function create(host, options = {}) {
     ringOverlay.replaceChildren();
     ringLabelItems = [];
     ringLeaderItems = [];
-    ringTopItems = [];
     ringLabelLayout = [];
     if (!ringPlan) return;
 
@@ -1032,23 +932,23 @@ export function create(host, options = {}) {
       el.className = "p3d-a-ring-label";
       el.dataset.ring = ring.key;
       const color = layerColors[ring.key] || "#8fe8e0";
+      el.style.setProperty("--ring-color", color);
       el.innerHTML =
-        `<i class="p3d-a-dot" style="background:${color}"></i>` +
+        `<i class="p3d-a-dot"></i>` +
         `<span class="p3d-a-range mono">${ringFmt.format(ring.from)}–${ringFmt.format(ring.to)} km</span>` +
-        ` · <b class="mono">${ringFmt.format(ring.total)}</b>`;
+        `<b class="mono">${ringFmt.format(ring.total)} <small>个</small></b>`;
       ringOverlay.appendChild(el);
 
       const line = svgEl("polyline", { class: "p3d-a-leader" });
       const dot = svgEl("circle", { class: "p3d-a-anchor", r: "2.5" });
+      line.style.setProperty("--ring-color", color);
+      dot.style.setProperty("--ring-color", color);
       leaderGroup.append(line, dot);
       ringLabelItems.push({ el, ring, side: null });
       ringLeaderItems.push({ ring, line, dot });
     }
 
-    // 三个柱值标签不再单独浮在柱顶：它们与六个环标签的引线/标签框
-    // 抢位置，且规格无法统一。按要求整体去掉（去掉是合格解）。
     layoutRingLabels();
-    updateRingTopLabels();
   }
 
   function projectRing(radius, angle, y) {
@@ -1085,13 +985,13 @@ export function create(host, options = {}) {
     if (compact) {
       const rows = 3;
       for (const [index, item] of ringLabelItems.entries()) {
-        const column = index < rows ? 0 : 1;
-        const row = index % rows;
+        const column = index % 2;
+        const row = Math.floor(index / 2);
         item.side = "compact";
         item.el.hidden = false;
         item.el.style.transform = "translate(-50%, -50%)";
         item.el.style.left = `${(width * (column === 0 ? 0.27 : 0.76)).toFixed(1)}px`;
-        item.el.style.top = `${(height - 56 - (rows - 1 - row) * 18).toFixed(1)}px`;
+        item.el.style.top = `${(height - 58 - (rows - 1 - row) * 45).toFixed(1)}px`;
       }
       for (const item of ringLeaderItems) {
         item.line.style.display = "none";
@@ -1117,15 +1017,16 @@ export function create(host, options = {}) {
       const offset = side === "left" ? [-0.58, 0, 0.58][pair] : [0.58, 0, -0.58][pair];
       // three 的 screen right = (sinA, 0, -cosA)，所以世界角 A+90° 才落在画面左侧。
       const angle = normalizeAngle(cameraAz + (side === "left" ? Math.PI / 2 : -Math.PI / 2) + offset);
-      const anchor = projectRing(ring.rMid, angle, 0);
+      const mesh = ringGroup.children[index];
+      const anchor = projectRing(ring.rMid, angle, mesh.userData.height * mesh.scale.y);
       item.side = side;
       item.anchor = anchor;
       item.y = anchor.y;
       (side === "left" ? leftItems : rightItems).push(item);
     }
 
-    spreadLabelRows(leftItems, 24, 14, height - 14);
-    spreadLabelRows(rightItems, 24, 14, height - 14);
+    spreadLabelRows(leftItems, 58, 36, height - 39);
+    spreadLabelRows(rightItems, 58, 36, height - 39);
 
     for (const [side, items] of [["left", leftItems], ["right", rightItems]]) {
       for (const item of items) {
@@ -1161,35 +1062,25 @@ export function create(host, options = {}) {
             x: side === "left" ? pad : width - pad - LABEL_W,
             y: +item.labelY.toFixed(2),
             w: LABEL_W,
-            h: 18,
+            h: el.offsetHeight,
           },
         });
       }
     }
   }
 
-  function updateRingTopLabels() {
-    // 柱值标签已整体移除，保留空实现给动画/渲染路径调用。
-  }
-
   /* ---------- A 入场动画 ---------- */
   let ringAnimations = [];
 
   function ringEntranceDuration() {
-    return 5 * ringView.entranceLayerStepMs + ringView.entranceIntraMs + ringView.entranceGrowMs;
+    return 5 * ringView.entranceLayerStepMs + ringView.entranceGrowMs;
   }
 
   function prepareRingAnimation() {
-    ringAnimations = ringBarMeshes.map((mesh) => {
-      const ring = ringPlan.rings[mesh.userData.ringIndex];
-      const last = Math.max(1, ring.bins.length - 1);
-      return {
-        mesh,
-        delay:
-          mesh.userData.ringIndex * ringView.entranceLayerStepMs +
-          (mesh.userData.binIndex / last) * ringView.entranceIntraMs,
-      };
-    });
+    ringAnimations = ringGroup.children.map((mesh) => ({
+      mesh,
+      delay: mesh.userData.ringIndex * ringView.entranceLayerStepMs,
+    }));
   }
 
   function skipEntrance() {
@@ -1212,10 +1103,9 @@ export function create(host, options = {}) {
     }
     anim.playing = false;
     anim.pending = false;
-    for (const mesh of ringBarMeshes) mesh.scale.y = 1;
+    for (const mesh of ringGroup.children) mesh.scale.y = 1;
     if (render !== false) {
       layoutRingLabels();
-      updateRingTopLabels();
       requestRender();
     }
   }
@@ -1231,7 +1121,6 @@ export function create(host, options = {}) {
     cameraA.updateMatrixWorld();
     renderer.render(sceneA, cameraA);
     layoutRingLabels();
-    updateRingTopLabels();
     if (elapsed >= ringEntranceDuration()) {
       finishEntrance();
       return;
@@ -1254,7 +1143,7 @@ export function create(host, options = {}) {
     anim.playing = true;
     anim.start = performance.now();
     prepareRingAnimation();
-    for (const mesh of ringBarMeshes) mesh.scale.y = 0.0001;
+    for (const mesh of ringGroup.children) mesh.scale.y = 0.0001;
     anim.raf = requestAnimationFrame(tickRingEntrance);
   }
 
@@ -1264,68 +1153,19 @@ export function create(host, options = {}) {
   }
 
   function describeRings() {
-    const ringRows = ringPlan
-      ? ringPlan.rings.map((ring) => ({
-          key: ring.key,
-          from: ring.from,
-          to: ring.to,
-          rIn: ring.rIn,
-          rOut: ring.rOut,
-          bins: ring.bins.length,
-          sum: ring.bins.reduce((sum, bin) => sum + bin.total, 0),
-          zeroBins: ring.bins.filter((bin) => bin.zero).length,
-          maxCount: Math.max(0, ...ring.bins.map((bin) => bin.total)),
-        }))
-      : [];
+    const rings = ringPlan ? ringPlan.rings : [];
     const azimuth = THREE.MathUtils.radToDeg(Math.atan2(cameraA.position.z, cameraA.position.x));
     const elevation = THREE.MathUtils.radToDeg(
       Math.asin(cameraA.position.y / Math.max(1e-9, cameraA.position.length()))
     );
     return {
       mode,
-      ringCount: ringPlan ? ringPlan.rings.length : 0,
-      binCount: ringPlan ? ringPlan.binCount : 0,
-      barCount: ringBarMeshes.length,
-      zeroBins: ringPlan
-        ? ringPlan.rings.reduce((sum, ring) => sum + ring.bins.filter((bin) => bin.zero).length, 0)
-        : 0,
-      maxBin: ringPlan ? ringPlan.maxBin : 0,
-      sums: ringRows.map((ring) => ring.sum),
-      topBins: ringPlan
-        ? ringPlan.topBins.map((bin) => ({ key: bin.key, from: bin.from, to: bin.to, total: bin.total }))
-        : [],
-      rings: ringRows,
-      bars: ringBarMeshes.map((mesh) => ({
-        key: mesh.userData.key,
-        from: mesh.userData.from,
-        to: mesh.userData.to,
-        count: mesh.userData.count,
-        height: mesh.userData.height,
-        scaleY: mesh.scale.y,
-      })),
+      ringCount: rings.length,
+      meshCount: ringGroup.children.length,
+      sums: rings.map((ring) => ring.total),
+      heights: ringGroup.children.map((mesh) => mesh.userData.height),
+      rings,
       labels: ringLabelLayout,
-      topLabels: ringTopItems.map((item) => {
-        const mesh = ringBarByBin.get(`${item.key}|${item.from}`);
-        const anchor = mesh
-          ? projectRing(
-              mesh.userData.rMid,
-              mesh.userData.midAngle,
-              mesh.userData.height * mesh.scale.y + 0.06
-            )
-          : null;
-        return {
-          key: item.key,
-          from: item.from,
-          hidden: item.el.hidden,
-          left: item.el.style.left,
-          top: item.el.style.top,
-          barHeight: mesh ? mesh.userData.height : null,
-          scaleY: mesh ? mesh.scale.y : null,
-          anchor,
-          width,
-          height,
-        };
-      }),
       camera: { azimuthDeg: azimuth, elevationDeg: elevation, zoom: cameraA.zoom },
       pixelsPerUnit: ringPxPerUnit * cameraA.zoom,
       buildMs: ringBuildMs,
@@ -2160,11 +2000,11 @@ export function create(host, options = {}) {
     return key ? { key, point: hits[0].point.toArray() } : null;
   }
 
-  function pickRingBar(event) {
+  function pickRing(event) {
     setRayFromEvent(event);
     cameraA.updateMatrixWorld();
     raycaster.setFromCamera(pointer, cameraA);
-    const hits = raycaster.intersectObjects(ringBarGroup.children, false);
+    const hits = raycaster.intersectObjects(ringGroup.children, false);
     if (!hits.length) return null;
     return hits[0].object.userData;
   }
@@ -2184,14 +2024,14 @@ export function create(host, options = {}) {
       return;
     }
     if (mode === "a") {
-      const hit = pickRingBar(event);
+      const hit = pickRing(event);
       if (hit && typeof options.onSelect === "function") options.onSelect(hit.key);
     }
   }
 
   function onPointerMove(event) {
     if (mode !== "a" || event.buttons) return;
-    const hit = pickRingBar(event);
+    const hit = pickRing(event);
     if (typeof options.onHover === "function") {
       options.onHover(
         hit
@@ -2221,14 +2061,18 @@ export function create(host, options = {}) {
    * 尺寸 / 视图切换 / 对外接口
    * ================================================================== */
   function resizeA() {
+    const compact = width < 620;
+    const plotWidth = compact ? width : width - 268;
+    const plotHeight = compact ? Math.max(1, height - 166) : height;
     const scale = Math.max(
-      ringView.halfWidth / Math.max(1, width / 2),
-      ringView.halfHeight / Math.max(1, height / 2)
+      ringView.halfWidth / Math.max(1, plotWidth / 2),
+      ringView.halfHeight / Math.max(1, plotHeight / 2)
     );
+    const offset = ((plotHeight - height) / 2) * scale;
     cameraA.left = -scale * (width / 2);
     cameraA.right = scale * (width / 2);
-    cameraA.top = scale * (height / 2);
-    cameraA.bottom = -scale * (height / 2);
+    cameraA.top = scale * (height / 2) + offset;
+    cameraA.bottom = -scale * (height / 2) + offset;
     cameraA.updateProjectionMatrix();
     ringPxPerUnit = 1 / scale;
   }
@@ -2251,7 +2095,6 @@ export function create(host, options = {}) {
     updateBPointScale();
     updateStackPointScale();
     layoutRingLabels();
-    updateRingTopLabels();
     requestRender();
   }
 
@@ -2260,15 +2103,14 @@ export function create(host, options = {}) {
   controls.addEventListener("change", () => requestRender());
   controlsA.addEventListener("change", () => {
     layoutRingLabels();
-    updateRingTopLabels();
     requestRender();
   });
   controlsC.addEventListener("change", () => requestRender());
 
   const B_ARIA_LABEL =
-    "B 壳层点云：七条边界线标出六层，点按真实高度落在球面上；点掉进 90 度楔形切口的部分不画。可拖动旋转、滚轮缩放，点击点云选中一层。";
+    "壳形：六个高度层的抽样点。可拖动旋转、缩放或点击点云选层。";
   const A_ARIA_LABEL =
-    "A 环形径向：六层铺成六个同心环，95 个高度 bin 各是一根柱子；柱高按数量的立方根缩放。可拖动旋转、滚轮缩放。";
+    "环形：六个同心环代表六个高度层，凸起高度按物体总数的平方根缩放。可拖动旋转、缩放或点击选层。";
   const C_ARIA_LABEL =
     "C 立体剖面：地球穹顶在底部，六块同半径的板从下往上叠，竖直方向是压缩过的高度。可拖动旋转、滚轮缩放，滑块调整剖切角。";
 
@@ -2314,7 +2156,7 @@ export function create(host, options = {}) {
       };
     }
     const scales = ringPlan.rings.map((ring) => {
-      const values = ringBarMeshes
+      const values = ringGroup.children
         .filter((mesh) => mesh.userData.key === ring.key)
         .map((mesh) => +mesh.scale.y.toFixed(4));
       return { key: ring.key, min: values.length ? Math.min(...values) : null, max: values.length ? Math.max(...values) : null };
@@ -2324,11 +2166,10 @@ export function create(host, options = {}) {
       pending: anim.pending,
       durationMs: ringEntranceDuration(),
       layerStepMs: ringView.entranceLayerStepMs,
-      intraMs: ringView.entranceIntraMs,
       growMs: ringView.entranceGrowMs,
       elapsedMs: anim.playing ? performance.now() - anim.start : null,
       layers: ringPlan.rings.length,
-      bars: ringBarMeshes.length,
+      bars: ringGroup.children.length,
       scales,
     };
   }
@@ -2376,7 +2217,6 @@ export function create(host, options = {}) {
         controlsA.target.set(0, 0, 0);
         controlsA.update();
         layoutRingLabels();
-        updateRingTopLabels();
         requestRender();
         return;
       }

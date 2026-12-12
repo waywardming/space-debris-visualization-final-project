@@ -12,26 +12,26 @@
   ];
   const payloadOffset = 10;
   const payloadColor = "#8fe8e0";
-  // 取自方案 3.1 表（集合 A，近地点口径）：
-  // 400–600 km 层共 13,426 个物体，其中 Starlink 9,900 个。
-  // 改动须回写方案 3.1，并由数据方复算。
-  const L2_TOTAL = 13426;
-  const L2_STARLINK = 9900;
-  // 取自 设计/实施-数据方.md 3.3 的 ORBIT3D 事件组 GP 计数；
-  // 这是快照里仍能定位的枚数，不是事件总碎片数。
-  const BREAKUP_GP = { fy: 1991, collision: 688, cosmos: 2, cz22: 608, cz24: 570, is33: 35 };
-  const breakupSpecs = [
-    { year: 2007, label: "风云一号 C", groups: ["fy"], link: "03-避碰演示.html?debris=33687", linkText: "这场碎裂的碎片在第 4 章再次出现" },
-    { year: 2009, label: "铱星 33 / 宇宙 2251", groups: ["collision"] },
-    { year: 2021, label: "宇宙 1408", groups: ["cosmos"], note: "同年还有 NOAA 17" },
-    { year: 2022, label: "碎片集中再入", groups: ["cz22"], note: "长征六号甲 · 2022" },
-    { year: 2024, label: "两组新碎裂事件", groups: ["cz24", "is33"], note: "长征六号甲 · 2024 + Intelsat 33e" },
-  ];
-  const deploySpecs = [
-    { year: 2020, label: "北斗三号全球组网完成" },
-    { year: 2022, label: "中国空间站建成" },
-  ];
   const records = archive.years;
+  const starlinkOffset = payloadOffset + 3;
+  const firstStarlink = records.find((row) => row[starlinkOffset] > 0);
+  const debrisArrivals = { label: "全年分离碎片", offset: kinds[0].offset + 1 };
+  const payloadStock = { label: "年末在轨载荷", offset: payloadOffset };
+  const milestones = [
+    { year: 2007, title: "风云一号 C", metric: debrisArrivals },
+    { year: 2009, title: "铱星 33 / 宇宙 2251", metric: debrisArrivals },
+    { year: 2020, title: "北斗三号组网", metric: payloadStock },
+    { year: 2021, title: "宇宙 1408", metric: debrisArrivals },
+    { year: 2022, title: "碎片集中再入", metric: { label: "全年再入碎片", offset: kinds[0].offset + 2 } },
+    { year: 2022, title: "中国空间站建成", metric: payloadStock },
+    { year: 2024, title: "两起碎裂事件", detail: "长征六号甲与 Intelsat 33e", metric: debrisArrivals },
+  ];
+  if (firstStarlink) {
+    milestones.push({
+      year: firstStarlink[0], title: "Starlink 部署",
+      metric: { label: "当年新增 Starlink", offset: starlinkOffset },
+    });
+  }
   const first = records[0][0];
   const last = records.at(-1)[0];
   const peak = records.reduce((max, row) => row[1] > max[1] ? row : max);
@@ -42,6 +42,7 @@
   let hover = null;
   let layout;
   const milestoneButtons = [];
+  let selectedMilestone = null;
 
   function yearRow(selected) {
     return records[selected - first];
@@ -190,7 +191,7 @@
       canvas.fill();
       canvas.stroke();
     }
-    graph.setAttribute("aria-label", `截至当年的在轨存量图。选中 ${yearDescription(year)}。可用下方滑条切换。`);
+    graph.setAttribute("aria-label", `截至当年的在轨存量图。选中 ${yearDescription(year)}。点击图表或按左右方向键切换年份。`);
   }
 
   function renderInspector() {
@@ -237,11 +238,6 @@
     const maximum = Math.max(arrivals, exits, 1);
     byId("arriving-bar").style.width = `${100 * arrivals / maximum}%`;
     byId("leaving-bar").style.width = `${100 * exits / maximum}%`;
-    byId("story-title").textContent = year === first ? "序列起点" : `${year} 年的增减`;
-    byId("story-text").textContent = year === first
-      ? "这个年份是统计的起点。切换火箭体，可以查看同年分离并再入的记录。"
-      : net === 0 ? "当年分离与再入数量相等，所选类别存量持平。"
-        : `当年分离 ${format.format(arrivals)} 件，再入 ${format.format(exits)} 件，在轨存量${net < 0 ? "减少" : "增加"} ${format.format(Math.abs(net))} 件。`;
     const yearEvents = byId("year-events");
     byId("view-survivors").href = `02-三维图谱.html?by=${year}`;
     yearEvents.replaceChildren();
@@ -255,11 +251,21 @@
 
   function selectYear(nextYear) {
     year = Math.max(first, Math.min(last, nextYear));
-    byId("history-year").value = year;
-    byId("slider-year").textContent = year;
+    byId("selected-year").textContent = `${year} 年`;
     byId("history-prev").disabled = year === first;
     byId("history-next").disabled = year === last;
-    for (const button of milestoneButtons) button.setAttribute("aria-pressed", Number(button.dataset.year) === year);
+    if (selectedMilestone?.year !== year) selectedMilestone = null;
+    for (const { button, milestone } of milestoneButtons) {
+      button.setAttribute("aria-pressed", String(milestone === selectedMilestone));
+    }
+    const detail = byId("milestone-detail");
+    detail.hidden = !selectedMilestone;
+    if (selectedMilestone) {
+      const { title, detail: name, metric } = selectedMilestone;
+      detail.textContent = `${name || title} · ${metric.label} ${format.format(yearRow(year)[metric.offset])} 个`;
+    } else {
+      detail.textContent = "";
+    }
     renderChart();
     renderInspector();
   }
@@ -269,10 +275,12 @@
     interval = 0;
     byId("history-play").textContent = "▶";
     byId("history-play").setAttribute("aria-label", "播放年份");
+    byId("history-play").title = "播放年份";
   }
 
-  function jump(next) {
+  function jump(next, milestone = null) {
     stop();
+    selectedMilestone = milestone;
     selectYear(next);
   }
 
@@ -284,85 +292,6 @@
     return first + Math.floor((x - layout.left) / layout.step);
   }
 
-  function gpCount(groups) {
-    let total = 0;
-    for (const key of groups) {
-      if (!Number.isFinite(BREAKUP_GP[key])) return null;
-      total += BREAKUP_GP[key];
-    }
-    return total;
-  }
-
-  function milestoneCard(spec, lines) {
-    const card = document.createElement("div");
-    card.className = "milestone";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "milestone-select";
-    button.dataset.year = spec.year;
-    const date = document.createElement("b");
-    date.className = "mono";
-    date.textContent = spec.year;
-    const title = document.createElement("span");
-    title.textContent = spec.label;
-    button.append(date, title);
-    for (const line of lines) {
-      const span = document.createElement("span");
-      span.textContent = line;
-      button.append(span);
-    }
-    button.addEventListener("click", () => jump(spec.year));
-    milestoneButtons.push(button);
-    card.append(button);
-    return card;
-  }
-
-  function breakupMilestone(spec) {
-    const row = yearRow(spec.year);
-    const lines = [`当年碎片 +${format.format(row[2])}`];
-    const located = gpCount(spec.groups);
-    if (located !== null) lines.push(`快照内可定位 ${format.format(located)} 枚`);
-    if (spec.note) lines.push(spec.note);
-    const card = milestoneCard(spec, lines);
-    if (spec.link) {
-      const link = document.createElement("a");
-      link.id = "fy-bridge-link";
-      link.href = spec.link;
-      link.textContent = `${spec.linkText} ↗`;
-      card.append(link);
-    }
-    return card;
-  }
-
-  function deployMilestone(spec) {
-    const row = yearRow(spec.year);
-    return milestoneCard(spec, [
-      `当年在轨载荷 ${format.format(row[payloadOffset])}`,
-      `在轨碎片 ${format.format(row[1])}`,
-    ]);
-  }
-
-  function starlinkMilestone() {
-    const series = [];
-    for (let selected = 2015; selected <= 2026; selected += 1) series.push(yearRow(selected)[13]);
-    const firstNonZero = 2015 + series.findIndex((value) => value > 0);
-    const total = series.reduce((sum, value) => sum + value, 0);
-    const card = milestoneCard(
-      { year: firstNonZero, label: "Starlink 部署" },
-      [
-        `${firstNonZero} 首个非零年：新增 ${format.format(series[firstNonZero - 2015])} 个`,
-        `2020–2026 逐年新增 ${series.slice(5).map((value) => format.format(value)).join(" / ")} 个`,
-        `2015–2026 合计 ${format.format(total)} 个`,
-      ]
-    );
-    card.id = "starlink-milestone";
-    return card;
-  }
-
-  function renderBridge() {
-    byId("layer-bridge").textContent = `400–600 km 的 ${format.format(L2_TOTAL)} 个里，${format.format(L2_STARLINK)} 个是 Starlink——第 1 章最挤的那一层，主要来自载荷线的增长。`;
-  }
-
   function renderCollectionNote() {
     const row = yearRow(last);
     const total2026 = row[1] + row[4] + row[7] + row[payloadOffset];
@@ -372,11 +301,19 @@
   byId("peak-year").textContent = peak[0];
   byId("peak-note").textContent = `${format.format(peak[1])} 枚在轨碎片`;
   byId("peak-year").addEventListener("click", () => jump(peak[0]));
-  renderBridge();
   renderCollectionNote();
-  for (const spec of breakupSpecs) byId("breakup-milestones").append(breakupMilestone(spec));
-  for (const spec of deploySpecs) byId("deploy-milestones").append(deployMilestone(spec));
-  byId("deploy-milestones").append(starlinkMilestone());
+  for (const milestone of milestones.sort((a, b) => a.year - b.year)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "milestone-select";
+    const date = document.createElement("b");
+    date.className = "mono";
+    date.textContent = milestone.year;
+    button.append(date, milestone.title);
+    button.addEventListener("click", () => jump(milestone.year, milestone));
+    byId("year-milestones").append(button);
+    milestoneButtons.push({ button, milestone });
+  }
   for (const button of document.querySelectorAll("[data-kind]")) {
     button.addEventListener("click", () => {
       const key = button.dataset.kind;
@@ -390,7 +327,6 @@
       selectYear(year);
     });
   }
-  byId("history-year").addEventListener("input", (event) => jump(Number(event.target.value)));
   byId("history-prev").addEventListener("click", () => jump(year - 1));
   byId("history-next").addEventListener("click", () => jump(year + 1));
   byId("history-play").addEventListener("click", () => {
@@ -398,6 +334,7 @@
     if (year === last) selectYear(first);
     byId("history-play").textContent = "Ⅱ";
     byId("history-play").setAttribute("aria-label", "暂停年份");
+    byId("history-play").title = "暂停年份";
     interval = setInterval(() => {
       selectYear(year + 1);
       if (year === last) stop();
@@ -428,6 +365,12 @@
   graph.addEventListener("click", (event) => {
     const next = yearAt(event);
     if (next !== null) jump(next);
+  });
+  graph.addEventListener("keydown", (event) => {
+    const targets = { ArrowLeft: year - 1, ArrowRight: year + 1, Home: first, End: last };
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    jump(targets[event.key]);
   });
   new ResizeObserver(renderChart).observe(graph);
   selectYear(last);

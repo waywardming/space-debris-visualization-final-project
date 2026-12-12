@@ -599,6 +599,12 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
   return {
     writePoints, writeTracks, writeRings, writeModels, updateModelFrame, setModelFade, warmModels, pickShell,
     writeShells, updateShells, setShellCut,
+    setOrbitVisible(visible) {
+      swarm.visible = visible;
+      reference.visible = visible;
+      planes.visible = visible;
+      requestRender();
+    },
     project, projectScene, unobstructed, requestRender, zoom, rotate, flyTo, applyView, setZoomRange,
     viewHalfHeight, worldPerPixel, size: () => ({ width, height }),
     halfShort: () => halfShort,
@@ -615,8 +621,8 @@ export function createOrbitScene(canvas, texture, capacity, onRender) {
       sun.set(...sunVector);
       requestRender();
     },
-    fit(apogee, framingLimit = apogee) {
-      halfShort = (1 + Math.max(500, Math.min(apogee, framingLimit)) / EQUATOR_KM) * 1.18;
+    fit(apogee, framingLimit = apogee, margin = 1.18) {
+      halfShort = (1 + Math.max(500, Math.min(apogee, framingLimit)) / EQUATOR_KM) * margin;
       cameraRange = Math.max(20, 4 + apogee / EQUATOR_KM);
       controls.target.set(0, 0, 0);
       camera.position.setLength(cameraRange);

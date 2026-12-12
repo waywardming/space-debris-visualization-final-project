@@ -17,11 +17,10 @@
     <div class="shell top-row">
       <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
       <nav aria-label="页面导航">
-        <a href="index.html">作业首页</a>
+        <a href="index.html">开篇视频</a>
         <a href="04-竖向剖面.html">竖向剖面</a>
         <span class="nav-current" aria-current="page">年度演变</span>
         <a href="02-三维图谱.html">三维图谱</a>
-        <a href="03-避碰演示.html">避碰演示</a>
         <a href="05-未来模拟.html">未来模拟</a>
       </nav>
       <a class="quiet" href="02-三维图谱.html">进入三维图谱 <span aria-hidden="true">↗</span></a>
@@ -60,7 +59,7 @@
           </div>
         </div>
         <figure class="trend-chart">
-          <canvas id="year-chart" width="900" height="346" aria-label="1957 到 2026 年的在轨存量柱状图，可使用下方年份滑条查看数值"></canvas>
+          <canvas id="year-chart" width="900" height="346" tabindex="0" aria-label="1957 到 2026 年的在轨存量图。点击图表或按左右方向键切换年份。"></canvas>
           <div id="year-hover" class="year-hover" hidden></div>
           <figcaption>
             <span id="debris-legend"><i class="legend-fill"></i>所选碎片、部件或火箭体</span>
@@ -68,16 +67,17 @@
             <span><i class="legend-stripe"></i>2026 年截至 12 月 8 日</span>
           </figcaption>
         </figure>
-        <div class="history-timeline">
-          <button type="button" id="history-play" aria-label="播放年份" title="播放年份">▶</button>
-          <div>
-            <label class="year-label" for="history-year"><span>选取年份</span><output id="slider-year" class="mono" for="history-year"></output></label>
-            <input id="history-year" type="range" min="1957" max="2026" value="2026" step="1">
-            <div class="year-ticks mono"><span>1957</span><span>1980</span><span>2000</span><span>2026</span></div>
-          </div>
+        <div class="history-timeline" role="group" aria-label="逐年查看">
           <button type="button" id="history-prev" aria-label="上一年" title="上一年">‹</button>
+          <output id="selected-year" class="mono" aria-label="当前年份"></output>
           <button type="button" id="history-next" aria-label="下一年" title="下一年">›</button>
+          <button type="button" id="history-play" aria-label="播放年份" title="播放年份">▶</button>
         </div>
+        <section class="milestones" aria-labelledby="milestone-title">
+          <h3 id="milestone-title">关键年份</h3>
+          <div id="year-milestones"></div>
+          <p id="milestone-detail" hidden aria-live="polite"></p>
+        </section>
       </section>
 
       <aside class="history-panel year-inspector" aria-labelledby="year-inspector-title">
@@ -110,29 +110,12 @@
           <div class="flow-row net"><span>净变化</span><strong id="net-change" class="mono"></strong></div>
         </div>
         <div class="story-panel">
-          <h3 id="story-title">与上年对照</h3>
-          <p id="story-text"></p>
           <div id="year-events"></div>
-          <a id="view-survivors" href="02-三维图谱.html">在三维快照中看这些年份留下的碎片 ↗</a>
+          <a id="view-survivors" href="02-三维图谱.html">查看当年及以前留下的碎片 ↗</a>
         </div>
       </aside>
     </div>
 
-    <section class="history-panel milestones" aria-labelledby="milestone-title">
-      <div class="panel-header">
-        <div><h2 id="milestone-title">关键年份</h2><p>选择事件所在年，查看当年轨道存量的变化。碎裂事件解释碎片线，星座部署与国家设施解释载荷线。</p></div>
-      </div>
-      <p id="layer-bridge"></p>
-      <div id="breakup-group">
-        <h3 id="breakup-title">碎裂事件 · 解释碎片线</h3>
-        <p id="breakup-note">当年碎片增量是该年 GCAT 全部碎片分离数；快照内可定位数只计 ORBIT3D 事件组里有 GP 根数的碎片。</p>
-        <div id="breakup-milestones"></div>
-      </div>
-      <div id="deploy-group">
-        <h3 id="deploy-title">星座部署与国家设施 · 解释载荷线</h3>
-        <div id="deploy-milestones"></div>
-      </div>
-    </section>
     <footer class="history-foot">
       <p>统计包含已编目且分离年份可判定的独立轨道物体。常规年份取年末，2026 取 12 月 8 日快照。<span id="collection-note"></span></p>
       <div><a href="data/orbit-history.csv" download>下载逐年数据 ↓</a><button type="button" id="history-method">数据与口径 ↗</button></div>

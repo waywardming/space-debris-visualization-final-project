@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c15">
   <link rel="icon" href="data:,">
-  <title>天空里都有什么 · 轨道观测台</title>
+  <title>在轨物体高度分布 · 轨道观测台</title>
   <link rel="stylesheet" href="src/orbit3d.css">
   <link rel="stylesheet" href="src/project.css">
   <link rel="stylesheet" href="src/profile.css">
@@ -13,9 +13,9 @@
   <script defer src="data/ORBIT3D.js"></script>
   <script defer src="data/ORBIT_LAYERS.js"></script>
   <script defer src="src/profile-model.js"></script>
-  <script defer src="src/profile.js"></script>
   <script defer src="src/profile-3d-model.js"></script>
-  <script defer src="src/profile-3d.bundle.js"></script>
+  <script defer src="src/profile.js"></script>
+  <script defer src="src/profile-3d.bundle.js?v=5"></script>
   <script defer src="src/profile-3d-panel.js"></script>
 </head>
 <body>
@@ -23,90 +23,69 @@
     <div class="shell top-row">
       <a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"></span>轨道观测台</a>
       <nav aria-label="页面导航">
-        <a href="index.html">作业首页</a>
+        <a href="index.html">开篇视频</a>
         <span class="nav-current" aria-current="page">竖向剖面</span>
         <a href="01-年度演变.html">年度演变</a>
         <a href="02-三维图谱.html">三维图谱</a>
-        <a href="03-避碰演示.html">避碰演示</a>
         <a href="05-未来模拟.html">未来模拟</a>
       </nav>
-      <a class="quiet" href="01-年度演变.html">进入年度演变 <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
   <main class="shell">
-    <div class="chain-bar" aria-label="章节过渡">
-      <span class="chain-prev" title="上一问">太空里有什么</span>
-      <span class="chain-now" title="本页回答">按高度切开</span>
-      <span class="chain-next" title="下一问">这些层是怎么堆起来的</span>
-    </div>
-
-    <section class="intro" aria-labelledby="page-title">
-      <div>
-        <p class="eyebrow">01 <span> / </span> 结构 · 从地面到同步轨道</p>
-        <h1 id="page-title">天空里都有什么</h1>
-        <p class="intro-copy">肉眼看不见的天空里，编目了 28,055 个物体——按高度切开：100–400 km 有天宫，400–600 km 是 Starlink，21,000 km 以上是北斗。</p>
-        <p class="intro-copy">28,055 是有可用 GP 根数的子集，SATCAT 全目录 71,523 条。</p>
-      </div>
-      <div class="overview">
-        <div><span>编目物体</span><strong id="overview-total">—</strong></div>
-        <div><span>可分辨层</span><strong id="overview-layers">—</strong></div>
-        <div><span>100 km 以下</span><strong id="overview-gap">—</strong></div>
-      </div>
-    </section>
+    <header class="profile-intro">
+      <h1 id="page-title">在轨物体高度分布</h1>
+      <p>图中 <strong id="overview-total" class="mono">—</strong> 个物体</p>
+    </header>
 
     <div class="profile-layout">
-      <aside class="sidebar" aria-label="高度口径与层">
-        <h2>高度怎么量</h2>
-        <div class="segmented" id="datum-switch" role="group" aria-label="高度口径">
-          <button type="button" data-datum="perigee" aria-pressed="true">近地点</button>
-          <button type="button" data-datum="mean" aria-pressed="false">半长轴</button>
-        </div>
-        <p class="datum-note" id="datum-note">—</p>
-
-        <div class="sidebar-group">
-          <div class="group-heading">
-            <h2>层</h2>
-            <span class="mono" id="layer-total" style="font-size:10px;color:var(--muted)">—</span>
+      <aside class="sidebar profile-sidebar" aria-label="筛选和层详情">
+        <div class="profile-filter">
+          <h2>高度口径</h2>
+          <div class="segmented" id="datum-switch" role="group" aria-label="高度口径">
+            <button type="button" data-datum="perigee" aria-pressed="true" title="取轨道最低点的高度">近地点</button>
+            <button type="button" data-datum="mean" aria-pressed="false" title="取半长轴减去地球半径">半长轴</button>
           </div>
-          <div id="layer-list" role="group" aria-label="选择层"></div>
         </div>
-
-        <div class="sidebar-group">
+        <div class="profile-filter">
           <h2>类别</h2>
           <div class="kind-toggles" id="kind-toggles">
-            <label class="kind-row" style="--kind-color:#8fe8e0">
+            <label class="kind-row">
               <input type="checkbox" data-kind="PAY" checked>
-              <span class="kind-swatch"></span>
               <span>载荷</span><span class="kind-count" id="kind-pay">—</span>
             </label>
-            <label class="kind-row" style="--kind-color:#ffc188">
+            <label class="kind-row">
               <input type="checkbox" data-kind="DEB" checked>
-              <span class="kind-swatch"></span>
               <span>碎片</span><span class="kind-count" id="kind-deb">—</span>
             </label>
-            <label class="kind-row" style="--kind-color:#b5a5ff">
+            <label class="kind-row">
               <input type="checkbox" data-kind="RB" checked>
-              <span class="kind-swatch"></span>
               <span>火箭体</span><span class="kind-count" id="kind-rb">—</span>
             </label>
           </div>
         </div>
 
-        <p class="datum-diff" id="datum-diff">—</p>
+        <div class="profile-filter profile-layer-filter">
+          <h2>高度层 <small>km</small></h2>
+          <div id="layer-list" role="group" aria-label="选择高度层"></div>
+        </div>
+        <section class="profile-detail" aria-labelledby="detail-name">
+          <h2 id="detail-name">—</h2>
+          <div class="detail-total"><strong id="detail-total" class="mono">—</strong> 个物体</div>
+          <div class="composition" id="composition"></div>
+          <div class="object-card" id="object-body" hidden></div>
+          <a class="text-button" id="object-link" href="02-三维图谱.html">在三维图谱中查看 ↗</a>
+        </section>
       </aside>
 
-      <section class="profile-stage" aria-label="高度分布与高度倾角相图">
+      <section class="profile-stage" aria-label="按高度查看在轨物体">
         <div class="panel-head">
-          <h2>每个高度上有多少东西</h2>
-          <h2>它们以什么倾角经过</h2>
           <div class="p3d-views stage-views" id="p3d-views" role="group" aria-label="视图切换">
-            <button type="button" data-view="phase" aria-pressed="true">相图</button>
-            <button type="button" data-view="a" aria-pressed="false">A 环形</button>
-            <button type="button" data-view="b" aria-pressed="false">B 壳层</button>
-            <button type="button" data-view="c" aria-pressed="false">C 剖面</button>
+            <button type="button" data-view="bars" aria-pressed="true">柱状图</button>
+            <button type="button" data-view="a" aria-pressed="false">环形</button>
+            <button type="button" data-view="b" aria-pressed="false">壳形</button>
           </div>
-          <div class="p3d-c-tiers" id="p3d-c-tiers" role="group" aria-label="点数" hidden>
+          <div class="p3d-tiers" id="p3d-c-tiers" role="group" aria-label="抽样点数" hidden>
             <button type="button" data-points="7000" aria-pressed="true">7,000</button>
             <button type="button" data-points="14000" aria-pressed="false">14,000</button>
             <button type="button" data-points="all" aria-pressed="false">全部</button>
@@ -117,92 +96,28 @@
               aria-label="半球开口（度）">
             <output class="mono" id="p3d-b-cut-value" for="p3d-b-cut-range">180°</output>
           </label>
-          <label class="p3d-cut" id="p3d-cut" hidden>
-            <span>剖切角</span>
-            <input type="range" id="p3d-cut-range" min="0" max="350" step="5" value="180"
-              aria-label="剖切角（度）">
-            <output class="mono" id="p3d-cut-value" for="p3d-cut-range">180°</output>
-          </label>
-          <button class="text-button p3d-replay" id="p3d-replay" type="button" hidden title="重播六环从内到外的生长动画">重播</button>
         </div>
         <canvas id="profile-canvas" tabindex="0"
-          aria-label="左侧为高度分布柱形，右侧为高度与倾角的相图，两图共用纵向高度轴。点击柱子或格子可选择对应的层，图上移动鼠标可看该格的数量。"></canvas>
+          aria-label="在轨物体高度分布柱状图。横轴为物体数量，纵轴为高度。点击柱子可查看所在层。"></canvas>
         <p class="p3d-warn" id="p3d-warn" hidden></p>
         <div class="p3d-stage" id="p3d-stage" hidden>
-          <div class="p3d-main">
-            <div class="p3d-globe" id="p3d-globe">
-              <div class="p3d-hud" id="p3d-b-hud">
-                <p class="p3d-hud-title">B · 壳层剖面</p>
-                <p>七条边界线 · 点的高度 = 真实高度</p>
-                <p>开口 <b class="mono" id="p3d-b-cut-read">180°</b> · 点数 <b class="mono" id="p3d-b-render">—</b></p>
-                <p class="p3d-c-legend" id="p3d-b-legend"></p>
-                <p class="p3d-hud-note" id="p3d-b-note">中心暗盘 = 地球切面（未按比例）· 赤道扁环 = GEO/MEO 真实轨道面 · 选中一层，其余层变暗</p>
-              </div>
-              <div class="p3d-hud p3d-a-hud" id="p3d-a-hud" hidden>
-                <p class="p3d-hud-title">A · 环形径向</p>
-                <p>半径 = 高度（三段压缩）· 角度 = 层内高度分箱</p>
-                <p id="p3d-a-render">渲染 —</p>
-                <p class="p3d-c-legend" id="p3d-a-legend"></p>
-                <p class="p3d-hud-note">柱高 = (数量 / 全局 max)^(1/3)</p>
-              </div>
-              <div class="p3d-hud p3d-c-hud" id="p3d-c-hud" hidden>
-                <p class="p3d-hud-title">C · 水平堆叠剖面</p>
-                <p>竖直 = 高度（同一套三段压缩）· 六块板同半径</p>
-                <p id="p3d-c-render">渲染 —</p>
-                <p class="p3d-c-legend" id="p3d-c-legend"></p>
-                <p class="p3d-hud-note">板厚 = 断轴压缩后的层厚，不是数量；数量看左栏 · 地球半穹顶（未按比例）· 点落在各自的板面内</p>
-              </div>
-              <canvas class="p3d-c-canvas" id="p3d-c-canvas" hidden
-                aria-label="C 水平堆叠剖面：底部是未按比例的地球穹顶，上方六块同半径的板从下往上叠；每个点是一个编目物体，纵坐标是压缩后的高度，横坐标是水平位置投影。"></canvas>
-              <p class="p3d-callout" id="p3d-callout" hidden><span aria-hidden="true">▲</span>0 个 · 100 km 以下</p>
-              <button class="p3d-reset" id="p3d-reset" type="button" title="回到默认视角（方位 90°、仰角 11°）">重置视角</button>
-            </div>
-            <div class="p3d-labels" id="p3d-labels" aria-label="壳层范围与计数"></div>
-          </div>
-          <div class="p3d-inset-card" id="p3d-inset-card">
-            <p class="p3d-inset-title">真实比例 · 地球半径 1 · 外缘 1+6.27（40,000 km），不做任何压缩</p>
-            <canvas class="p3d-inset" id="p3d-inset"
-              aria-label="近地局部放大：0–2,000 km 按高度线性映射到 120 px，空带 6 px、L1 18 px、L2 12 px、L3 18 px、L4 66 px。"></canvas>
+          <div class="p3d-globe" id="p3d-globe">
+            <button class="p3d-reset" id="p3d-reset" type="button">重置视角</button>
           </div>
         </div>
         <p class="chart-tip" id="chart-tip" hidden></p>
-        <div class="stage-foot">
-          <span id="scale-note">横轴 = (数量/最大值)^(1/3)，刻度不等距；变换只作用于标尺，柱长与刻度严格对应</span>
-          <span>纵轴分三段：0–2,000 · 2,000–21,000 · 21,000–40,000 km</span>
-        </div>
-        <p class="p3d-foot" hidden>径向按左图的三段断轴压缩：0–2,000 占 55%、2,000–21,000 占 15%、21,000–40,000 占 30%；球壳厚度因此不是真实比例，真实比例见右下嵌图。</p>
+        <p class="p3d-foot" id="p3d-caption" hidden></p>
       </section>
-
-      <aside class="sidebar" aria-label="层详情">
-        <div class="detail-head">
-          <h2 id="detail-name">—</h2>
-          <span class="detail-range mono" id="detail-range"></span>
-        </div>
-        <p class="detail-claim" id="detail-claim">—</p>
-        <div class="detail-total"><strong id="detail-total">—</strong><span>个物体</span></div>
-        <div class="composition" id="composition"></div>
-        <p class="composition-empty" id="composition-empty" hidden></p>
-
-        <div class="object-card">
-          <div class="group-heading"><h2>物体</h2><a class="text-button" id="object-link" href="02-三维图谱.html">在三维球里看 ↗</a></div>
-          <div id="object-body">
-            <p class="object-empty">点剖面里的任意一根柱子，看这一层由什么构成。带 <span class="mono">?norad=</span> 打开可直接落到某个物体。</p>
-          </div>
-        </div>
-
-        <p class="datum-banner" id="datum-banner">—</p>
-      </aside>
     </div>
 
     <footer class="credits">
-      <span id="coverage-note">—</span>
-      <span>轨道 CelesTrak SATCAT <i>·</i> GP/OMM 快照 2026-12-05</span>
+      <a href="数据集说明.md">CelesTrak 编目与轨道根数 · 2026-12-05 ↗</a>
     </footer>
 
     <noscript><p>启用 JavaScript 后即可查看剖面。</p></noscript>
 
     <nav class="chapter-nav" aria-label="章节顺序">
-      <a href="index.html">← 作业首页</a>
+      <a href="index.html">← 开篇视频</a>
       <a href="01-年度演变.html">年度演变 →</a>
     </nav>
   </main>
